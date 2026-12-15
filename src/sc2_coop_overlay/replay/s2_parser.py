@@ -1,4 +1,3 @@
-import datetime
 import importlib.util
 import json
 import os
@@ -11,8 +10,11 @@ from typing import Any
 
 import mpyq
 
+from sc2_coop_overlay.core.logging import Logger
 from sc2_coop_overlay.replay.dictionaries import map_names, prestige_names
 from sc2_coop_overlay.replay.identify_mutators import identify_mutators
+
+logger = Logger("PARS", Logger.levels.INFO)
 
 
 def _ensure_imp_compat() -> None:
@@ -216,8 +218,7 @@ def s2_parse_replay(file: str,
         replay['mutators'] = result['mutators']
         replay['weekly'] = result.get('weekly', False)
     except Exception:
-        now = datetime.datetime.now().strftime("%d/%m %H:%M:%S")
-        print(f"{now} - PARS (error): {traceback.format_exc()} ")
+        logger.error(traceback.format_exc())
 
     replay['form_alength'] = time.strftime('%H:%M:%S', time.gmtime(replay['accurate_length']))
     replay['form_alength'] = replay['form_alength'] if not replay['form_alength'].startswith('00:') else replay['form_alength'][3:]
@@ -309,7 +310,6 @@ def s2_parse_replay(file: str,
         replay['raw'] = {'metadata': metadata, 'player_info': player_info, 'detailed_info': detailed_info}
 
     if replay_build != used_build and replay_build not in valid_protocols:
-        now = datetime.datetime.now().strftime("%d/%m %H:%M:%S")
-        print(f'{now} - PARS (info): Successfully replaced build {replay_build} with build {used_build}!')
+        logger.info(f"Successfully replaced build {replay_build} with build {used_build}!")
 
     return replay

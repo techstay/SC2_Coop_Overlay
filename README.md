@@ -25,8 +25,24 @@ Modernized desktop overlay and post-game replay analyzer for **StarCraft II Co-o
 # Install dependencies and create the virtual environment
 uv sync
 
-# Launch the application
+# Launch the desktop GUI application
 uv run sc2-coop-overlay
+```
+
+## Agent & Automation CLI
+
+AI agents and scripts can invoke the CLI directly to analyze recent Co-op games or export rendered post-game screenshots (including Chart.js v4 graphs):
+
+```bash
+# Summarize the last 5 Co-op matches as structured JSON or Markdown
+uv run sc2-coop-overlay recent -n 5 --format json
+uv run sc2-coop-overlay recent -n 5 --format markdown
+
+# Deeply analyze the latest Co-op replay (with optional time-series arrays)
+uv run sc2-coop-overlay analyze --latest --include-series
+
+# Headlessly render the post-game overlay + charts into a PNG image for embedding
+uv run sc2-coop-overlay render --latest -o latest_overlay.png
 ```
 
 Alternatively, run as a module:

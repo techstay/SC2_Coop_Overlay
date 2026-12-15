@@ -25,8 +25,24 @@
 # 安装依赖并创建虚拟环境
 uv sync
 
-# 启动程序
+# 启动桌面 GUI 程序
 uv run sc2-coop-overlay
+```
+
+## 智能体与自动化命令行接口（Agent CLI）
+
+AI 智能体或脚本可以直接调用内置命令行，获取结构化的近期合作对局数据（纯 JSON / Markdown）或离屏渲染出带 Chart.js v4 曲线图的高清 PNG 战报图：
+
+```bash
+# 分析最近 5 场合作对局（输出纯 JSON 或 Markdown 表格）
+uv run sc2-coop-overlay recent -n 5 --format json
+uv run sc2-coop-overlay recent -n 5 --format markdown
+
+# 深度分析最近一场合作录像（可选附带时间序列数组与单位击杀明细）
+uv run sc2-coop-overlay analyze --latest --include-series
+
+# 无头离屏渲染赛后悬浮窗 + 曲线图为 PNG 截图（stdout 返回图片路径与对局 JSON）
+uv run sc2-coop-overlay render --latest -o latest_overlay.png
 ```
 
 也可以以模块方式启动：

@@ -61,3 +61,23 @@ def test_auxiliary_widgets_initialize(qapp):
     fe.close()
     sys_info.close()
     dbg.close()
+
+
+def test_webview2_widget_and_loader_present(qapp):
+    from pathlib import Path
+
+    from PyQt6 import QtCore, QtGui
+
+    from sc2_coop_overlay.core.paths import asset_path
+    from sc2_coop_overlay.ui.webview2 import WebView2Widget
+    from sc2_coop_overlay.ui.widgets import CustomWebView
+
+    assert Path(asset_path("WebView2Loader.dll")).is_file()
+
+    wv = CustomWebView()
+    assert isinstance(wv, WebView2Widget)
+    assert wv.page() is wv
+    wv.setBackgroundColor(QtGui.QColor(0, 0, 0, 0))
+    wv.load(QtCore.QUrl("about:blank"))
+    wv.runJavaScript("1 + 1")
+    wv.close()

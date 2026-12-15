@@ -717,9 +717,8 @@ class UI_TabWidget:
 
         self.WebView.setAttribute(QtCore.Qt.WidgetAttribute.WA_TranslucentBackground, True)
 
-        self.WebPage = MUI.WebEnginePage(self.WebView)
-        self.WebView.setPage(self.WebPage)
-        self.WebPage.setBackgroundColor(QtCore.Qt.GlobalColor.transparent)
+        self.WebPage = self.WebView.page()
+        self.WebView.setBackgroundColor(QtCore.Qt.GlobalColor.transparent)
         self.set_WebView_size_location(SM.settings['monitor'])
 
         self.WebView.load(QtCore.QUrl().fromLocalFile(truePath('layouts/Layout.html')))
@@ -1062,28 +1061,43 @@ class UI_TabWidget:
 
     def save_screenshot(self):
         """ Saves screenshot of the overlay and saves it on the desktop"""
+        def _on_captured(png_bytes, err):
+            try:
+                if err or not png_bytes:
+                    logger.error(f'Failed to capture overlay screenshot: {err}')
+                    self.sendInfoMessage('Show overlay before taking screenshot!', color=MColors.msg_failure)
+                    return
+
+                p = QtGui.QImage.fromData(png_bytes, 'PNG')
+                if p.isNull():
+                    logger.error('Failed to decode overlay screenshot PNG')
+                    return
+
+                height = p.height() * 1060 / 1200
+                width = p.height() * 600 / 1200
+                if SM.settings['show_charts']:
+                    width = p.height() * 1070 / 1200
+
+                p = p.copy(int(p.width() - width), int(p.height() * 20 / 1200), int(width), int(height))
+                p = p.convertToFormat(QtGui.QImage.Format.Format_RGB888)
+
+                name = f'Overlay_{datetime.now().strftime("%H%M%S")}.png'
+                path = os.path.abspath(os.path.join(SM.settings['screenshot_folder'], name))
+
+                p.save(path, 'png')
+
+                # Files smaller than 10kb consider as empty
+                if os.path.getsize(path) < 10000:
+                    self.sendInfoMessage('Show overlay before taking screenshot!', color=MColors.msg_failure)
+                    os.remove(path)
+                else:
+                    logger.info(f'Taking screenshot! {path}')
+                    self.sendInfoMessage(f'Taking screenshot! {path}', color=MColors.msg_success)
+            except Exception:
+                logger.error(traceback.format_exc())
+
         try:
-            p = QtGui.QImage(self.WebView.grab())
-            height = p.height() * 1060 / 1200
-            width = p.height() * 600 / 1200
-            if SM.settings['show_charts']:
-                width = p.height() * 1070 / 1200
-
-            p = p.copy(int(p.width() - width), int(p.height() * 20 / 1200), int(width), int(height))
-            p = p.convertToFormat(QtGui.QImage.Format.Format_RGB888)
-
-            name = f'Overlay_{datetime.now().strftime("%H%M%S")}.png'
-            path = os.path.abspath(os.path.join(SM.settings['screenshot_folder'], name))
-
-            p.save(path, 'png')
-
-            # Files smaller than 10kb consider as empty
-            if os.path.getsize(path) < 10000:
-                self.sendInfoMessage('Show overlay before taking screenshot!', color=MColors.msg_failure)
-                os.remove(path)
-            else:
-                logger.info(f'Taking screenshot! {path}')
-                self.sendInfoMessage(f'Taking screenshot! {path}', color=MColors.msg_success)
+            self.WebView.capture_png(_on_captured)
         except Exception:
             logger.error(traceback.format_exc())
 

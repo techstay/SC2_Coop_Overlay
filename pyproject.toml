@@ -16,7 +16,6 @@ dependencies = [
     "pydantic>=2.10.0",
     "pynput>=1.8.0",
     "PyQt6>=6.8.0",
-    "PyQt6-WebEngine>=6.8.0",
     "s2protocol>=5.0.15.95299.0",
     "websockets>=16.0",
 ]

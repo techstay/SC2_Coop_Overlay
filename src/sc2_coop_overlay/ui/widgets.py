@@ -5,7 +5,7 @@ import time
 import traceback
 from functools import partial
 
-from PyQt6 import QtCore, QtGui, QtWebEngineCore, QtWebEngineWidgets, QtWidgets
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 import sc2_coop_overlay.core.app_info as AF
 import sc2_coop_overlay.core.helpers as HF
@@ -16,6 +16,7 @@ from sc2_coop_overlay.core.settings import Setting_manager as SM
 from sc2_coop_overlay.core.theming import MColors
 from sc2_coop_overlay.replay.dictionaries import CommanderMastery, prestige_names
 from sc2_coop_overlay.services.overlay_server import show_overlay
+from sc2_coop_overlay.ui.webview2 import WebView2Widget
 
 logger = Logger('UI', Logger.levels.INFO)
 loggerJS = Logger('JS', Logger.levels.INFO)
@@ -1633,26 +1634,23 @@ class CustomQTabWidget(QtWidgets.QTabWidget):
                 self.show()
 
 
-class CustomWebView(QtWebEngineWidgets.QWebEngineView):
-    """ Expanding this class to add javascript after page is loaded. This is could be used to distinquish main overlay from other overlays (e.g. in OBS)"""
+class CustomWebView(WebView2Widget):
+    """WebView2-backed overlay view that disables WebSocket mode after page load."""
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.loadFinished.connect(self.on_load_finished)
+        self.consoleMessage.connect(self.on_console_message)
 
     @QtCore.pyqtSlot(bool)
     def on_load_finished(self, ok):
         if ok:
-            self.page().runJavaScript("do_not_use_websocket = true;")
+            self.runJavaScript("do_not_use_websocket = true;")
             MF.resend_init_message()
 
-
-class WebEnginePage(QtWebEngineCore.QWebEnginePage):
-    """ Custom webengine page for logging javascript messages"""
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-    def javaScriptConsoleMessage(self, level, msg, line, sourceID):
-        loggerJS.info(f"{msg} | line: {line} ({sourceID})")
+    @QtCore.pyqtSlot(str)
+    def on_console_message(self, msg):
+        loggerJS.info(msg)
 
 
 class PatchNotes(QtWidgets.QWidget):

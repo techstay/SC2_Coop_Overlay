@@ -1,4 +1,4 @@
-"""Headless PyQt6-WebEngine renderer for exporting post-game overlay screenshots."""
+"""Headless WebView2 renderer for exporting post-game overlay screenshots."""
 
 from __future__ import annotations
 
@@ -35,12 +35,14 @@ def render_replay_to_png(
 ) -> Path:
     """Render a parsed replay dictionary with `layouts/Layout.html` into a PNG image.
 
-    Runs PyQt6-WebEngine off-screen (without disturbing the desktop) so AI agents
-    and scripts can capture the exact post-game overlay and Chart.js v4 graphs.
+    Hosts Microsoft Edge WebView2 in an off-screen tool window (without disturbing
+    the desktop or stealing focus) so AI agents and scripts can capture the exact
+    post-game overlay and Chart.js v4 graphs via ``ICoreWebView2::CapturePreview``.
     """
-    from PyQt6 import QtCore, QtGui, QtWebEngineCore, QtWebEngineWidgets, QtWidgets
+    from PyQt6 import QtCore, QtGui, QtWidgets
 
     from sc2_coop_overlay.core.i18n import resolve_language
+    from sc2_coop_overlay.ui.webview2 import WebView2Widget
 
     resolved_lang = resolve_language(language)
 
@@ -64,14 +66,17 @@ def render_replay_to_png(
     if app is None:
         app = QtWidgets.QApplication(sys.argv[:1])
 
-    view = QtWebEngineWidgets.QWebEngineView()
-    view.setAttribute(QtCore.Qt.WidgetAttribute.WA_DontShowOnScreen, True)
-    view.setAttribute(QtCore.Qt.WidgetAttribute.WA_TranslucentBackground, True)
+    view = WebView2Widget()
+    view.setWindowFlags(
+        QtCore.Qt.WindowType.FramelessWindowHint
+        | QtCore.Qt.WindowType.Tool
+        | QtCore.Qt.WindowType.WindowDoesNotAcceptFocus
+        | QtCore.Qt.WindowType.WindowTransparentForInput
+    )
+    view.setAttribute(QtCore.Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+    view.setBackgroundColor(QtGui.QColor("#0f1218"))
     view.resize(width, height)
-
-    page = QtWebEngineCore.QWebEnginePage(view)
-    page.setBackgroundColor(QtGui.QColor("#0f1218"))
-    view.setPage(page)
+    view.move(-32000, -32000)
 
     charts_cfg = dict(DEFAULT_CHARTS)
     if chart_flags:
@@ -90,10 +95,15 @@ def render_replay_to_png(
     loop = QtCore.QEventLoop()
     result_holder: dict[str, Any] = {"ok": False, "error": None}
 
-    def _capture() -> None:
+    def _on_png_ready(png_bytes: bytes | None, err: str | None) -> None:
         try:
-            pixmap = view.grab()
-            img = pixmap.toImage()
+            if err or not png_bytes:
+                result_holder["error"] = err or "Empty PNG returned by WebView2 CapturePreview"
+                return
+            img = QtGui.QImage.fromData(png_bytes, "PNG")
+            if img.isNull():
+                result_holder["error"] = "Failed to decode PNG bytes from WebView2 CapturePreview"
+                return
             crop_h = img.height()
             crop_w = int(img.height() * (1240 if show_charts else 700) / 1200)
             crop_w = min(img.width(), max(crop_w, 480))
@@ -108,6 +118,9 @@ def render_replay_to_png(
             result_holder["error"] = repr(exc)
         finally:
             loop.quit()
+
+    def _capture() -> None:
+        view.capture_png(_on_png_ready)
 
     def _on_load_finished(ok: bool) -> None:
         if not ok:
@@ -131,7 +144,7 @@ def render_replay_to_png(
             "document.querySelectorAll('.commstats').forEach(el => { el.style.marginTop = '1.0vh'; });"
             "document.body.style.backgroundColor = '#0f1218';"
         )
-        page.runJavaScript(js)
+        view.runJavaScript(js)
         QtCore.QTimer.singleShot(wait_ms, _capture)
 
     view.loadFinished.connect(_on_load_finished)

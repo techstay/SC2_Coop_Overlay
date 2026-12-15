@@ -1,10 +1,10 @@
 import traceback
-import urllib.request
 
 import keyboard
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from sc2_coop_overlay.core import helpers as HF
+from sc2_coop_overlay.core import http as HTTP
 from sc2_coop_overlay.core.logging import Logger, catch_exceptions
 from sc2_coop_overlay.core.paths import innerPath
 from sc2_coop_overlay.core.settings import Setting_manager as SM
@@ -138,8 +138,9 @@ class FastExpandSelector(QtWidgets.QWidget):
 
             # Get the image from the URL and display it
             url = baseURL + filename
-            req = urllib.request.Request(url, headers={'User-Agent': "Magic Browser"})
-            data = urllib.request.urlopen(req).read()
+            response = HTTP.get(url)
+            response.raise_for_status()
+            data = response.content
             pixmap = QtGui.QPixmap()
             pixmap.loadFromData(data)
             pixmap = pixmap.scaled(self.width() - self.padding, self.height() - 41, QtCore.Qt.AspectRatioMode.KeepAspectRatio)

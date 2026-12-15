@@ -12,13 +12,14 @@ import time
 import traceback
 from typing import Any
 
-import requests
+import httpx
 import websockets
 from PyQt6 import QtCore
 from websockets.asyncio.server import ServerConnection
 from websockets.asyncio.server import serve as websockets_serve
 
 import sc2_coop_overlay.core.helpers as HF
+from sc2_coop_overlay.core import http as HTTP
 from sc2_coop_overlay.core.helpers import get_hash
 from sc2_coop_overlay.core.logging import Logger
 from sc2_coop_overlay.core.settings import Setting_manager as SM
@@ -54,7 +55,6 @@ APP_CLOSING = False
 session_games = {'Victory': 0, 'Defeat': 0}
 WEBPAGE = None
 RNG_COMMANDER = dict()
-session = requests.Session()
 
 
 def stop_threads() -> None:
@@ -362,7 +362,7 @@ def upload_to_aom(file_path: str, replay_dict: dict[str, Any]) -> None:
     url = f"https://starcraft2coop.com/scripts/assistant/replay.php?username={SM.settings['aom_account']}&secretkey={SM.settings['aom_secret_key']}"
     try:
         with open(file_path, 'rb') as file:
-            response = session.post(url, files={'file': file})
+            response = HTTP.post(url, files={'file': file})
         logger.info(f'Replay upload reponse: {response.text}')
 
         if 'Success' in response.text or 'Error' in response.text:
@@ -564,7 +564,7 @@ def check_for_new_game(progress_callback: QtCore.pyqtSignal) -> None:
 
         try:
             # Request player data from the game
-            resp = session.get('http://localhost:6119/game', timeout=6).json()
+            resp = HTTP.get('http://localhost:6119/game', timeout=6).json()
             players = resp.get('players', list())
 
             # Don't show in if all players are type user - versus game
@@ -632,13 +632,13 @@ def check_for_new_game(progress_callback: QtCore.pyqtSignal) -> None:
             except Exception:
                 logger.error(traceback.format_exc())
 
-        except requests.exceptions.ConnectionError:
+        except httpx.ConnectError:
             logger.debug('SC2 request failed. Game not running.')
 
         except json.decoder.JSONDecodeError:
             logger.info('SC2 request json decoding failed (SC2 is starting or closing)')
 
-        except requests.exceptions.ReadTimeout:
+        except httpx.TimeoutException:
             logger.info('SC2 request timeout')
 
         except Exception:

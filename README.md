@@ -1,10 +1,13 @@
 # StarCraft II Co-op Overlay
 
-Modernized desktop overlay and post-game replay analyzer for **StarCraft II Co-op**, built with **PyQt6**, **PyQt6-WebEngine**, **s2protocol**, and **uv**.
+**English** | [简体中文](README_CN.md)
+
+Modernized desktop overlay and post-game replay analyzer for **StarCraft II Co-op**, built with **PyQt6**, **PyQt6-WebEngine**, **httpx** (sync & async), **websockets**, **s2protocol**, and **uv**.
 
 ## Features
 
 - **Post-Game Overlay**: Displays player stats, commander masteries, unit kill breakdowns, APM, and resource/army/supply charts (including upstream bank & mineral/vespene charts).
+- **Bilingual UI (English / 简体中文)**: Switch languages live from the **Settings** tab, with automatic system locale detection and persistent configuration.
 - **Mass Replay Analysis**: Scans local StarCraft II replay folders to compute winrates, commander statistics, map performance, and recent game history.
 - **Player Winrates & Notes**: Tracks teammates and personal notes across matches.
 - **Commander Randomizer & Mutator Tools**: Randomized commander/prestige picker and weekly mutation viewer.
@@ -44,7 +47,7 @@ SC2_Coop_Overlay/
 │   └── sc2_coop_overlay/
 │       ├── __init__.py             # Package version metadata
 │       ├── __main__.py             # CLI entry point
-│       ├── core/                   # Paths, settings, logging, theming, registry, helpers
+│       ├── core/                   # Paths, settings, i18n, httpx client, logging, theming
 │       ├── replay/                 # s2protocol parser, replay analysis, stats, dictionaries
 │       ├── services/               # Async WebSocket overlay server, Twitch bot, randomizer
 │       └── ui/                     # PyQt6 main window, custom widgets, and tab views
@@ -63,4 +66,4 @@ uv run pytest -v
 
 ## Credits
 
-Originally created by [FluffyMaguro](https://github.com/FluffyMaguro/SC2_Coop_Overlay). Modernized with PyQt6, `websockets` asyncio server API, Python 3.14 compatibility shim for `s2protocol`, and a layered `src/` package layout.
+Originally created by [FluffyMaguro](https://github.com/FluffyMaguro/SC2_Coop_Overlay). Modernized with PyQt6, `httpx`, `websockets` asyncio server API, bilingual English/Chinese UI, Python 3.14 compatibility shim for `s2protocol`, and a layered `src/` package layout.

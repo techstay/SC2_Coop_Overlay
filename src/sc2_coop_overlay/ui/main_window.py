@@ -24,7 +24,6 @@ import shutil
 import sys
 import threading
 import traceback
-import urllib.request
 from datetime import datetime
 from functools import partial
 from multiprocessing import freeze_support
@@ -35,11 +34,13 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 import sc2_coop_overlay.core.app_info as AF
 import sc2_coop_overlay.core.helpers as HF
+import sc2_coop_overlay.core.http as HTTP
 import sc2_coop_overlay.replay.mass_analysis as MR
 import sc2_coop_overlay.services.overlay_server as MF
 import sc2_coop_overlay.ui.tabs as Tabs
 import sc2_coop_overlay.ui.widgets as MUI
 from sc2_coop_overlay import APP_VERSION_INT
+from sc2_coop_overlay.core.i18n import apply_language_to_widget, resolve_language
 from sc2_coop_overlay.core.logging import Logger, catch_exceptions
 from sc2_coop_overlay.core.paths import innerPath, truePath
 from sc2_coop_overlay.core.settings import Setting_manager as SM
@@ -146,6 +147,7 @@ class UI_TabWidget:
 
         self.FastExpandSelector = None
         self.CAnalysis = None
+        self.tab_widget = TabWidget
 
     def loadSettings(self):
         """ Loads settings from the config file if there is any, updates UI elements accordingly"""
@@ -173,6 +175,15 @@ class UI_TabWidget:
         # Dark theme
         if SM.settings['dark_theme']:
             set_dark_theme(self, app, TabWidget, APPVERSION)
+
+        # Language
+        active_lang = resolve_language(SM.settings.get('language', 'auto'))
+        lang_idx = self.TAB_Main.CB_Language.findData(active_lang)
+        if lang_idx >= 0:
+            self.TAB_Main.CB_Language.blockSignals(True)
+            self.TAB_Main.CB_Language.setCurrentIndex(lang_idx)
+            self.TAB_Main.CB_Language.blockSignals(False)
+        self.change_language(active_lang, save=False)
 
         # Check if account directory valid, update if not
         SM.settings['account_folder'] = HF.get_account_dir(SM.settings['account_folder'])
@@ -281,7 +292,7 @@ class UI_TabWidget:
             os.mkdir(truePath('Updates'))
 
         save_path = truePath(f'Updates\\{self.new_version["link"].split("/")[-1]}')
-        urllib.request.urlretrieve(self.new_version["link"], save_path, self.download_progress_bar_updater)
+        HTTP.download_file(self.new_version["link"], save_path, self.download_progress_bar_updater)
 
     def download_progress_bar_updater(self, blocknum, blocksize, totalsize):
         """ Updates the progress bar accordingly"""
@@ -1195,6 +1206,14 @@ class UI_TabWidget:
         """ Sends info message. `color` specifies message color"""
         self.TAB_Main.LA_InfoLabel.setText(message)
         self.TAB_Main.LA_InfoLabel.setStyleSheet(f'color: {color if color is not None else MColors.msg}')
+
+    def change_language(self, lang_code: str, save: bool = True) -> None:
+        """Switch the desktop UI language live between English and Simplified Chinese."""
+        resolved = resolve_language(lang_code)
+        if save:
+            SM.settings['language'] = resolved
+        if hasattr(self, 'tab_widget') and self.tab_widget is not None:
+            apply_language_to_widget(self.tab_widget, resolved)
 
     def change_theme(self):
         """ Changes theme to dark or asks for restart"""

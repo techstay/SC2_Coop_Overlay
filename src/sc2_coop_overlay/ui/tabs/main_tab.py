@@ -7,6 +7,7 @@ import sc2_coop_overlay.core.app_info as AF
 import sc2_coop_overlay.core.helpers as HF
 import sc2_coop_overlay.services.overlay_server as MF
 import sc2_coop_overlay.ui.widgets as MUI
+from sc2_coop_overlay.core.i18n import SUPPORTED_LANGUAGES
 from sc2_coop_overlay.core.logging import Logger, catch_exceptions
 from sc2_coop_overlay.core.paths import innerPath
 from sc2_coop_overlay.core.settings import Setting_manager as SM
@@ -80,12 +81,17 @@ class MainTab(QtWidgets.QWidget):
         self.LA_Monitor.setText("Monitor")
         self.LA_Monitor.setToolTip("Determines on which monitor the overlay will be shown")
 
-        # Charts
-        # self.CH_ShowCharts = QtWidgets.QCheckBox(self)
-        # self.CH_ShowCharts.setGeometry(QtCore.QRect(250, 3 * ch_distance, 300, 17))
-        # self.CH_ShowCharts.setText("Show charts")
-        # self.CH_ShowCharts.setToolTip("Show charts on overlay")
-        # self.CH_ShowCharts.clicked.connect(self.p.show_charts)
+        # Language selector (English / Simplified Chinese)
+        self.LA_Language = QtWidgets.QLabel(self)
+        self.LA_Language.setGeometry(QtCore.QRect(250, 50, 75, 22))
+        self.LA_Language.setText("Language")
+        self.LA_Language.setToolTip("Switch interface language between English and Simplified Chinese")
+
+        self.CB_Language = QtWidgets.QComboBox(self)
+        self.CB_Language.setGeometry(QtCore.QRect(330, 50, 125, 22))
+        for code, label in SUPPORTED_LANGUAGES.items():
+            self.CB_Language.addItem(label, code)
+        self.CB_Language.currentIndexChanged.connect(self._on_language_changed)
 
         # Dark theme
         self.CH_DarkTheme = QtWidgets.QCheckBox(self)
@@ -406,6 +412,12 @@ class MainTab(QtWidgets.QWidget):
         self.LA_Version.setAlignment(QtCore.Qt.AlignmentFlag.AlignBottom | QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignTrailing)
         self.LA_Version.setText(f"The app is up to date (v{str(APPVERSION)[0]}.{str(APPVERSION)[1:]})")
         self.LA_Version.setEnabled(False)
+
+    def _on_language_changed(self, index: int) -> None:
+        """Handle user switching the UI language from the combo box."""
+        lang_code = self.CB_Language.itemData(index)
+        if lang_code and hasattr(self.p, "change_language"):
+            self.p.change_language(lang_code)
 
     def openColorDialog(self, button):
         """ Color picker. After the color is picked, color is saved into settings, and button updated (text and color) """

@@ -31,6 +31,16 @@ def test_main_window_setup_ui(qapp):
     assert tab_widget.dark_mode_active is True
     assert ui.TAB_Main is not None
     assert ui.TAB_Stats is not None
+
+    # Verify live bilingual UI switching (English <-> Simplified Chinese)
+    ui.change_language("zh_CN", save=False)
+    assert tab_widget.tabText(0) == "设置"
+    assert ui.TAB_Main.CH_DarkTheme.text() == "深色主题"
+
+    ui.change_language("en", save=False)
+    assert tab_widget.tabText(0) == "Settings"
+    assert ui.TAB_Main.CH_DarkTheme.text() == "Dark theme"
+
     tab_widget.tray_icon.hide()
     tab_widget.close()
 

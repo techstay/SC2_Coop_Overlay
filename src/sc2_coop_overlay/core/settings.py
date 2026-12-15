@@ -27,6 +27,7 @@ class CSettings:
     def __init__(self):
         self.filepath = None
         self.default_settings = {
+            'language': 'auto',
             'start_with_windows': False,
             'start_minimized': False,
             'enable_logging': True,

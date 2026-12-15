@@ -1,6 +1,5 @@
 import datetime
 import hashlib
-import json
 import os
 import string
 import traceback
@@ -8,9 +7,9 @@ import zipfile
 from pathlib import Path
 
 import psutil
-import requests
 
 import sc2_coop_overlay.core.app_info as AF
+from sc2_coop_overlay.core import http as HTTP
 from sc2_coop_overlay.core.logging import Logger
 from sc2_coop_overlay.core.paths import innerPath, truePath
 
@@ -173,7 +172,7 @@ def add_to_startup(Add: bool) -> str | None:
 def new_version(current_version: int) -> bool | dict[str, str]:
     """ Checks for a new version of the app. Returns a download link if a new version available. """
     try:
-        data = json.loads(requests.get(version_link).text)
+        data = HTTP.get(version_link).json()
         logger.info(f'This version: {str(current_version)[0]}.{str(current_version)[1:]}. Most current live version: {data["version"]}. ')
         if data['version'] > current_version:
             return {"link": data['download_link_1'], "hash": data['hash']}
@@ -262,7 +261,7 @@ def get_account_dir(path: str | None = None) -> str:
 def validate_aom_account_key(account: str, key: str) -> str:
     """ Returns 'Success' for valid combination of account name and key, error (string) for invalid combination"""
     url = f'https://starcraft2coop.com/scripts/assistant/replay.php?test=1&username={account}&secretkey={key}'
-    response = requests.get(url)
+    response = HTTP.get(url)
     return response.text
 
 

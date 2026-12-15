@@ -217,6 +217,130 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     return 0
 
 
+def _build_career_stats(games: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute commander, map, and mutator career statistics across analyzed Co-op matches."""
+    agg = _build_aggregate(games)
+    cmd_buckets: dict[str, list[dict[str, Any]]] = {}
+    map_buckets: dict[str, list[dict[str, Any]]] = {}
+    mutator_counts: Counter[str] = Counter()
+    mut_games = 0
+    mut_wins = 0
+
+    for g in games:
+        p1 = g["players"][0]
+        cmd = p1.get("commander") or "Unknown"
+        cmd_buckets.setdefault(cmd, []).append(g)
+        map_buckets.setdefault(g["map"], []).append(g)
+        if g["mutators"]:
+            mut_games += 1
+            if g["result"] == "Victory":
+                mut_wins += 1
+            for m in g["mutators"]:
+                mutator_counts[m] += 1
+
+    commander_stats = []
+    for cmd, items in sorted(cmd_buckets.items(), key=lambda kv: len(kv[1]), reverse=True):
+        w = sum(1 for x in items if x["result"] == "Victory")
+        avg_share = round(sum(x["players"][0]["kill_share_pct"] for x in items) / len(items), 1)
+        avg_apm = round(sum(x["players"][0]["apm"] for x in items) / len(items), 1)
+        commander_stats.append(
+            {
+                "commander": cmd,
+                "games": len(items),
+                "wins": w,
+                "winrate_pct": round(100.0 * w / len(items), 1),
+                "avg_kill_share_pct": avg_share,
+                "avg_apm": avg_apm,
+            }
+        )
+
+    map_stats = []
+    for mp, items in sorted(map_buckets.items(), key=lambda kv: len(kv[1]), reverse=True):
+        w = sum(1 for x in items if x["result"] == "Victory")
+        avg_sec = sum(x["duration_seconds"] for x in items) / len(items)
+        map_stats.append(
+            {
+                "map": mp,
+                "games": len(items),
+                "wins": w,
+                "winrate_pct": round(100.0 * w / len(items), 1),
+                "avg_duration": _format_duration(avg_sec),
+            }
+        )
+
+    return {
+        "overall": agg,
+        "commanders": commander_stats,
+        "maps": map_stats,
+        "mutations": {
+            "games": mut_games,
+            "wins": mut_wins,
+            "winrate_pct": round(100.0 * mut_wins / mut_games, 1) if mut_games else 0.0,
+            "top_mutators": [{"mutator": k, "games": v} for k, v in mutator_counts.most_common(10)],
+        },
+    }
+
+
+def _render_stats_markdown(payload: dict[str, Any]) -> str:
+    st = payload["stats"]
+    ov = st["overall"]
+    lines = [
+        f"## StarCraft II Co-op Career Summary ({ov['total_games']} games)",
+        "",
+        f"- **Winrate**: {ov['wins']}W / {ov['losses']}L ({ov['winrate_pct']}%)",
+        f"- **Average Duration**: {ov['avg_duration']}",
+        f"- **Mutation Games**: {st['mutations']['games']} ({st['mutations']['winrate_pct']}% WR)",
+        "",
+        "### Commanders",
+        "| Commander | Games | Wins | Winrate | Avg Kill Share | Avg APM |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for c in st["commanders"]:
+        lines.append(
+            f"| {c['commander']} | {c['games']} | {c['wins']} | {c['winrate_pct']}% | "
+            f"{c['avg_kill_share_pct']}% | {c['avg_apm']} |"
+        )
+    lines.extend(
+        [
+            "",
+            "### Maps",
+            "| Map | Games | Wins | Winrate | Avg Duration |",
+            "| :--- | :---: | :---: | :---: | :---: |",
+        ]
+    )
+    for m in st["maps"]:
+        lines.append(f"| {m['map']} | {m['games']} | {m['wins']} | {m['winrate_pct']}% | {m['avg_duration']} |")
+    return "\n".join(lines)
+
+
+def cmd_stats(args: argparse.Namespace) -> int:
+    replays, handles = _discover_replays(args.account_dir)
+    games: list[dict[str, Any]] = []
+    limit = None if args.all else args.limit
+    max_scan = len(replays) if args.all else max(args.limit * 4, 40)
+
+    for replay_path in replays[:max_scan]:
+        if limit is not None and len(games) >= limit:
+            break
+        try:
+            parsed = parse_and_analyse_replay(replay_path, handles)
+        except Exception:
+            continue
+        if isinstance(parsed, dict) and parsed.get("map_name") and parsed.get("mainCommander"):
+            games.append(_summarize_replay(replay_path, parsed))
+
+    payload = {
+        "ok": True,
+        "version": __version__,
+        "stats": _build_career_stats(games),
+    }
+    if args.format == "markdown":
+        print(_render_stats_markdown(payload))
+    else:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     from sc2_coop_overlay.services.renderer import render_replay_to_png
 
@@ -235,6 +359,7 @@ def cmd_render(args: argparse.Namespace) -> int:
         parsed,
         output_path,
         show_charts=not args.no_charts,
+        language=args.lang,
         width=args.width,
         height=args.height,
     )
@@ -276,12 +401,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_analyze.add_argument("--format", choices=["json", "markdown"], default="json", help="Output format (default: json)")
     p_analyze.set_defaults(func=cmd_analyze)
 
+    # stats
+    p_stats = subparsers.add_parser("stats", help="Compute career statistics across recent or all Co-op replays")
+    p_stats.add_argument("-n", "--limit", type=int, default=30, help="Number of recent Co-op games to aggregate (default: 30)")
+    p_stats.add_argument("--all", action="store_true", help="Scan all local Co-op replays instead of limiting to -n")
+    p_stats.add_argument("--account-dir", type=str, default=None, help="Optional StarCraft II Accounts directory path")
+    p_stats.add_argument("--format", choices=["json", "markdown"], default="json", help="Output format (default: json)")
+    p_stats.set_defaults(func=cmd_stats)
+
     # render
     p_render = subparsers.add_parser("render", help="Render post-game overlay and Chart.js v4 graphs to a PNG image")
     p_render.add_argument("replay", nargs="?", default=None, help="Path to a .SC2Replay file (omit to use latest)")
     p_render.add_argument("--latest", action="store_true", help="Automatically render the latest Co-op replay")
     p_render.add_argument("--account-dir", type=str, default=None, help="Optional StarCraft II Accounts directory path")
     p_render.add_argument("-o", "--output", type=str, default=None, help="Output PNG file path")
+    p_render.add_argument("--lang", choices=["en", "zh_CN"], default="en", help="Overlay render language (default: en)")
     p_render.add_argument("--no-charts", action="store_true", help="Hide Chart.js graphs and render stats panel only")
     p_render.add_argument("--width", type=int, default=1440, help="Viewport width in pixels (default: 1440)")
     p_render.add_argument("--height", type=int, default=1080, help="Viewport height in pixels (default: 1080)")

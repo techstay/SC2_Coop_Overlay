@@ -28,6 +28,7 @@ def render_replay_to_png(
     show_charts: bool = True,
     chart_flags: dict[str, bool] | None = None,
     colors: list[str] | None = None,
+    language: str = "en",
     width: int = 1440,
     height: int = 1080,
     wait_ms: int = 900,
@@ -79,6 +80,7 @@ def render_replay_to_png(
         "colors": colors or DEFAULT_COLORS,
         "duration": 9999,
         "charts": charts_cfg,
+        "language": language,
     }
 
     loop = QtCore.QEventLoop()

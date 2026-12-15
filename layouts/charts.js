@@ -53,14 +53,7 @@ function generate_datasets(replay_data, type) {
 
 function generate_config(replay_data, x_data, type) {
   // generates config for a chart based on new data
-  let c_title;
-  if (type == 'army') c_title = 'Army value';
-  if (type == 'supply') c_title = 'Supply used';
-  if (type == 'killed') c_title = 'Kill count';
-  if (type == 'mining') c_title = 'Resource collection rate';
-  if (type == 'minerals') c_title = 'Minerals';
-  if (type == 'vespene') c_title = 'Vespene';
-  if (type == 'resources') c_title = 'Resources';
+  let c_title = (typeof tChartTitle === 'function') ? tChartTitle(type) : type;
 
   let data = {
     labels: x_data,

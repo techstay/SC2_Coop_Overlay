@@ -1205,12 +1205,14 @@ class UI_TabWidget:
         self.TAB_Main.LA_InfoLabel.setStyleSheet(f'color: {color if color is not None else MColors.msg}')
 
     def change_language(self, lang_code: str, save: bool = True) -> None:
-        """Switch the desktop UI language live between English and Simplified Chinese."""
+        """Switch the desktop UI and overlay language live between English and Simplified Chinese."""
         resolved = resolve_language(lang_code)
         if save:
             SM.settings['language'] = resolved
         if hasattr(self, 'tab_widget') and self.tab_widget is not None:
             apply_language_to_widget(self.tab_widget, resolved)
+        if hasattr(self, 'WebPage') and self.WebPage is not None:
+            self.WebPage.runJavaScript(f"if (typeof setOverlayLanguage === 'function') setOverlayLanguage('{resolved}');")
 
     def change_theme(self):
         """ Changes theme to dark or asks for restart"""

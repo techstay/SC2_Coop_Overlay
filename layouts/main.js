@@ -171,6 +171,9 @@ function playerWinrate(dat) {
 }
 
 function initColorsDuration(data) {
+    if (data['language'] && typeof setOverlayLanguage === 'function') {
+        setOverlayLanguage(data['language']);
+    }
     setColors(data['colors'][0], data['colors'][1], data['colors'][2], data['colors'][3]);
     DURATION = data['duration'];
     show_charts = data['charts']
@@ -336,15 +339,17 @@ function postGameStats(data, showing = false) {
 
     // Mutators
     let mutator_text = '';
+    const resultLabel = (typeof tOverlay === 'function') ? tOverlay(data['result'] + '!') : (data['result'] + '!');
+    const killsLabel = (typeof tOverlay === 'function') ? tOverlay('kills') : 'kills';
     if ((data['mutators'] != null) && (data['mutators'].length > 0)) {
         for (i = 0; i < data['mutators'].length; i++) {
             mutator_text = mutator_text + '<img src="Mutator Icons/' + data['mutators'][i] + '.png">'
         }
         fill('mutators', mutator_text);
-        fill('result', data['result'] + '!');
+        fill('result', resultLabel);
     } else {
-        fill('mutators', '<span id="resultsp">' + data['result'] + '!</span>');
-        fill('result', 'kills');
+        fill('mutators', '<span id="resultsp">' + resultLabel + '</span>');
+        fill('result', killsLabel);
     }
 
     //BG images
@@ -367,11 +372,14 @@ function postGameStats(data, showing = false) {
         bonus_text = `(${data['bonus'].length}/?)`
     bonus_text = ` <span style="color: #FFE670">${bonus_text}</span>`;
 
+    const displayMap = (typeof tOverlay === 'function') ? tOverlay(data['map_name']) : data['map_name'];
+    const displayCom1 = (typeof tOverlay === 'function') ? tOverlay(data['mainCommander']) : data['mainCommander'];
+    const displayCom2 = (typeof tOverlay === 'function') ? tOverlay(data['allyCommander']) : data['allyCommander'];
     fill('name1', data['main']);
-    fill('map', `${data['map_name']}&nbsp;&nbsp;(${format_length(data['length'])}) ${bonus_text}`);
+    fill('map', `${displayMap}&nbsp;&nbsp;(${format_length(data['length'])}) ${bonus_text}`);
     fill('name2', data['ally']);
-    fillCommander('com1', data['mainCommander'], data['mainCommanderLevel'])
-    fillCommander('com2', data['allyCommander'], data['allyCommanderLevel'])
+    fillCommander('com1', displayCom1, data['mainCommanderLevel'])
+    fillCommander('com2', displayCom2, data['allyCommanderLevel'])
     fill('apm1', data['mainAPM'] + ' APM');
     fill('apm2', data['allyAPM'] + ' APM');
 
@@ -394,14 +402,16 @@ function postGameStats(data, showing = false) {
     };
 
     // difficulty
+    const diffLabel = (typeof tOverlay === 'function') ? tOverlay(data['difficulty']) : data['difficulty'];
     if ((data['weekly'] == true)) {
-        fill('brutal', 'Weekly (' + data['difficulty'] + ')')
+        fill('brutal', ((typeof tOverlay === 'function') ? tOverlay('Weekly') : 'Weekly') + ' (' + diffLabel + ')')
     } else if ((data['extension'] > 0) && (data['mutators'] != null)) {
-        fill('brutal', 'Custom (' + data['difficulty'] + ')')
+        fill('brutal', ((typeof tOverlay === 'function') ? tOverlay('Custom') : 'Custom') + ' (' + diffLabel + ')')
     } else if (data['B+'] > 0) {
-        fill('brutal', 'Brutal+' + data['B+'])
+        const bp = 'Brutal+' + data['B+'];
+        fill('brutal', (typeof tOverlay === 'function') ? tOverlay(bp) : bp)
     } else {
-        fill('brutal', data['difficulty'])
+        fill('brutal', diffLabel)
     };
 
     // kill counts

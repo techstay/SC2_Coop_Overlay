@@ -18,10 +18,16 @@ def test_cli_subcommands_parse():
     assert args_analyze.latest is True
     assert args_analyze.include_series is True
 
-    args_render = parser.parse_args(["render", "--latest", "-o", "out.png", "--no-charts"])
+    args_render = parser.parse_args(["render", "--latest", "-o", "out.png", "--lang", "zh_CN", "--no-charts"])
     assert args_render.command == "render"
     assert args_render.output == "out.png"
+    assert args_render.lang == "zh_CN"
     assert args_render.no_charts is True
+
+    args_stats = parser.parse_args(["stats", "-n", "20", "--format", "markdown"])
+    assert args_stats.command == "stats"
+    assert args_stats.limit == 20
+    assert args_stats.format == "markdown"
 
 
 def test_aggregate_and_markdown_rendering():

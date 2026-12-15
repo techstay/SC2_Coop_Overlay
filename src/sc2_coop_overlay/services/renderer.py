@@ -28,7 +28,7 @@ def render_replay_to_png(
     show_charts: bool = True,
     chart_flags: dict[str, bool] | None = None,
     colors: list[str] | None = None,
-    language: str = "en",
+    language: str = "auto",
     width: int = 1480,
     height: int = 1160,
     wait_ms: int = 900,
@@ -39,6 +39,10 @@ def render_replay_to_png(
     and scripts can capture the exact post-game overlay and Chart.js v4 graphs.
     """
     from PyQt6 import QtCore, QtGui, QtWebEngineCore, QtWebEngineWidgets, QtWidgets
+
+    from sc2_coop_overlay.core.i18n import resolve_language
+
+    resolved_lang = resolve_language(language)
 
     layout_html = Path(layout_path("Layout.html"))
     if not layout_html.is_file():
@@ -80,7 +84,7 @@ def render_replay_to_png(
         "colors": colors or DEFAULT_COLORS,
         "duration": 9999,
         "charts": charts_cfg,
-        "language": language,
+        "language": resolved_lang,
     }
 
     loop = QtCore.QEventLoop()
@@ -122,6 +126,9 @@ def render_replay_to_png(
             f"initColorsDuration({init_json});"
             f"postGameStats({replay_json}, true);"
             "showstats();"
+            "const st = document.getElementById('stats');"
+            "if (st) { st.style.top = '1.6vh'; }"
+            "document.querySelectorAll('.commstats').forEach(el => { el.style.marginTop = '1.0vh'; });"
             "document.body.style.backgroundColor = '#0f1218';"
         )
         page.runJavaScript(js)

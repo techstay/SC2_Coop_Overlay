@@ -49,6 +49,10 @@ def test_aggregate_and_markdown_rendering():
     assert agg["total_games"] == 1
     assert agg["winrate_pct"] == 100.0
 
-    md = _render_recent_markdown({"summary": agg, "games": games})
+    md = _render_recent_markdown({"summary": agg, "games": games}, lang="en")
     assert "Chain of Ascension" in md
     assert "Stukov (Lord of the Horde)" in md
+
+    md_zh = _render_recent_markdown({"summary": agg, "games": games}, lang="zh_CN")
+    assert "升格之链" in md_zh
+    assert "斯托科夫 (尸群领主)" in md_zh

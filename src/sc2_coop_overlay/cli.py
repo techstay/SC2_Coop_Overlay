@@ -19,6 +19,7 @@ from typing import Any
 
 from sc2_coop_overlay import __version__
 from sc2_coop_overlay.core import helpers as HF
+from sc2_coop_overlay.core.i18n import resolve_language, translate_text
 from sc2_coop_overlay.replay.analysis import parse_and_analyse_replay
 from sc2_coop_overlay.services.overlay_server import find_names_and_handles, find_replays
 
@@ -116,42 +117,73 @@ def _build_aggregate(games: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _render_recent_markdown(payload: dict[str, Any]) -> str:
+def _render_recent_markdown(payload: dict[str, Any], lang: str = "en") -> str:
     agg = payload["summary"]
-    lines = [
-        f"## Recent StarCraft II Co-op Matches ({agg['total_games']} games)",
-        "",
-        f"- **Winrate**: {agg['wins']}W / {agg['losses']}L ({agg['winrate_pct']}%)",
-        f"- **Average Duration**: {agg['avg_duration']}",
-        "",
-        "| Played At | Map | Result | Difficulty | Duration | Commander | Kills (Share) | APM | Ally |",
-        "| :--- | :--- | :--- | :--- | :---: | :--- | :---: | :---: | :--- |",
-    ]
+    is_zh = resolve_language(lang) == "zh_CN"
+    t = (lambda s: translate_text(s, "zh_CN")) if is_zh else (lambda s: s)
+
+    if is_zh:
+        lines = [
+            f"## 近期《星际争霸 II》合作模式战绩（共 {agg['total_games']} 场）",
+            "",
+            f"- **总胜率**：{agg['wins']} 胜 / {agg['losses']} 负（{agg['winrate_pct']}%）",
+            f"- **平均时长**：{agg['avg_duration']}",
+            "",
+            "| 时间 | 地图 | 结果 | 难度 | 时长 | 指挥官（威望） | 击杀（占比） | APM | 队友 |",
+            "| :--- | :--- | :--- | :--- | :---: | :--- | :---: | :---: | :--- |",
+        ]
+    else:
+        lines = [
+            f"## Recent StarCraft II Co-op Matches ({agg['total_games']} games)",
+            "",
+            f"- **Winrate**: {agg['wins']}W / {agg['losses']}L ({agg['winrate_pct']}%)",
+            f"- **Average Duration**: {agg['avg_duration']}",
+            "",
+            "| Played At | Map | Result | Difficulty | Duration | Commander | Kills (Share) | APM | Ally |",
+            "| :--- | :--- | :--- | :--- | :---: | :--- | :---: | :---: | :--- |",
+        ]
     for g in payload["games"]:
         p1, p2 = g["players"][0], g["players"][1]
-        p1_cmd = f"{p1['commander']} ({p1['prestige']})" if p1["prestige"] else p1["commander"]
-        p2_cmd = f"{p2['name']} / {p2['commander']}" if p2["commander"] else p2["name"]
+        p1_cmd = f"{t(p1['commander'])} ({t(p1['prestige'])})" if p1["prestige"] else t(p1["commander"])
+        p2_cmd = f"{p2['name']} / {t(p2['commander'])}" if p2["commander"] else p2["name"]
         lines.append(
-            f"| {g['played_at'] or '-'} | {g['map']} | {g['result']} | {g['difficulty']} | "
+            f"| {g['played_at'] or '-'} | {t(g['map'])} | {t(g['result'])} | {t(g['difficulty'])} | "
             f"{g['duration']} | {p1_cmd} | {p1['kills']} ({p1['kill_share_pct']}%) | {p1['apm']} | {p2_cmd} |"
         )
     return "\n".join(lines)
 
 
-def _render_single_markdown(g: dict[str, Any]) -> str:
+def _render_single_markdown(g: dict[str, Any], lang: str = "en") -> str:
     p1, p2 = g["players"][0], g["players"][1]
-    lines = [
-        f"## {g['map']} — {g['result']} ({g['difficulty']}, {g['duration']})",
-        "",
-        f"- **Played At**: {g['played_at'] or '-'}",
-        f"- **Enemy Composition**: {g['enemy_comp'] or 'Unknown'}",
-        f"- **Mutators**: {', '.join(g['mutators']) if g['mutators'] else 'None'}",
-        "",
-        "| Role | Player | Commander | Prestige | Kills | Kill Share | APM |",
-        "| :--- | :--- | :--- | :--- | :---: | :---: | :---: |",
-        f"| Main | {p1['name']} | {p1['commander']} | {p1['prestige'] or '-'} | {p1['kills']} | {p1['kill_share_pct']}% | {p1['apm']} |",
-        f"| Ally | {p2['name']} | {p2['commander']} | {p2['prestige'] or '-'} | {p2['kills']} | {p2['kill_share_pct']}% | {p2['apm']} |",
-    ]
+    is_zh = resolve_language(lang) == "zh_CN"
+    t = (lambda s: translate_text(s, "zh_CN")) if is_zh else (lambda s: s)
+
+    if is_zh:
+        lines = [
+            f"## {t(g['map'])} — {t(g['result'])}（{t(g['difficulty'])}，{g['duration']}）",
+            "",
+            f"- **对局时间**：{g['played_at'] or '-'}",
+            f"- **埃蒙兵种组合**：{t(g['enemy_comp']) if g['enemy_comp'] else '未知'}",
+            f"- **突变因子**：{', '.join(g['mutators']) if g['mutators'] else '无'}",
+            "",
+            "| 角色 | 玩家 | 指挥官 | 威望 | 击杀 | 击杀占比 | APM |",
+            "| :--- | :--- | :--- | :--- | :---: | :---: | :---: |",
+            f"| 主视角 | {p1['name']} | {t(p1['commander'])} | {t(p1['prestige']) if p1['prestige'] else '-'} | {p1['kills']} | {p1['kill_share_pct']}% | {p1['apm']} |",
+            f"| 队友 | {p2['name']} | {t(p2['commander'])} | {t(p2['prestige']) if p2['prestige'] else '-'} | {p2['kills']} | {p2['kill_share_pct']}% | {p2['apm']} |",
+        ]
+    else:
+        lines = [
+            f"## {g['map']} — {g['result']} ({g['difficulty']}, {g['duration']})",
+            "",
+            f"- **Played At**: {g['played_at'] or '-'}",
+            f"- **Enemy Composition**: {g['enemy_comp'] or 'Unknown'}",
+            f"- **Mutators**: {', '.join(g['mutators']) if g['mutators'] else 'None'}",
+            "",
+            "| Role | Player | Commander | Prestige | Kills | Kill Share | APM |",
+            "| :--- | :--- | :--- | :--- | :---: | :---: | :---: |",
+            f"| Main | {p1['name']} | {p1['commander']} | {p1['prestige'] or '-'} | {p1['kills']} | {p1['kill_share_pct']}% | {p1['apm']} |",
+            f"| Ally | {p2['name']} | {p2['commander']} | {p2['prestige'] or '-'} | {p2['kills']} | {p2['kill_share_pct']}% | {p2['apm']} |",
+        ]
     return "\n".join(lines)
 
 
@@ -192,7 +224,7 @@ def cmd_recent(args: argparse.Namespace) -> int:
         "games": games,
     }
     if args.format == "markdown":
-        print(_render_recent_markdown(payload))
+        print(_render_recent_markdown(payload, lang=args.lang))
     else:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
@@ -211,7 +243,7 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 
     summary = _summarize_replay(replay_path, parsed, include_series=args.include_series)
     if args.format == "markdown":
-        print(_render_single_markdown(summary))
+        print(_render_single_markdown(summary, lang=args.lang))
     else:
         print(json.dumps({"ok": True, "game": summary}, ensure_ascii=False, indent=2))
     return 0
@@ -281,35 +313,61 @@ def _build_career_stats(games: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _render_stats_markdown(payload: dict[str, Any]) -> str:
+def _render_stats_markdown(payload: dict[str, Any], lang: str = "en") -> str:
     st = payload["stats"]
     ov = st["overall"]
-    lines = [
-        f"## StarCraft II Co-op Career Summary ({ov['total_games']} games)",
-        "",
-        f"- **Winrate**: {ov['wins']}W / {ov['losses']}L ({ov['winrate_pct']}%)",
-        f"- **Average Duration**: {ov['avg_duration']}",
-        f"- **Mutation Games**: {st['mutations']['games']} ({st['mutations']['winrate_pct']}% WR)",
-        "",
-        "### Commanders",
-        "| Commander | Games | Wins | Winrate | Avg Kill Share | Avg APM |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: |",
-    ]
+    is_zh = resolve_language(lang) == "zh_CN"
+    t = (lambda s: translate_text(s, "zh_CN")) if is_zh else (lambda s: s)
+
+    if is_zh:
+        lines = [
+            f"## 《星际争霸 II》合作模式生涯统计（共 {ov['total_games']} 场）",
+            "",
+            f"- **总胜率**：{ov['wins']} 胜 / {ov['losses']} 负（{ov['winrate_pct']}%）",
+            f"- **平均时长**：{ov['avg_duration']}",
+            f"- **突变对局**：{st['mutations']['games']} 场（胜率 {st['mutations']['winrate_pct']}%）",
+            "",
+            "### 指挥官统计",
+            "| 指挥官 | 场次 | 胜场 | 胜率 | 平均击杀占比 | 平均 APM |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: |",
+        ]
+    else:
+        lines = [
+            f"## StarCraft II Co-op Career Summary ({ov['total_games']} games)",
+            "",
+            f"- **Winrate**: {ov['wins']}W / {ov['losses']}L ({ov['winrate_pct']}%)",
+            f"- **Average Duration**: {ov['avg_duration']}",
+            f"- **Mutation Games**: {st['mutations']['games']} ({st['mutations']['winrate_pct']}% WR)",
+            "",
+            "### Commanders",
+            "| Commander | Games | Wins | Winrate | Avg Kill Share | Avg APM |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: |",
+        ]
     for c in st["commanders"]:
         lines.append(
-            f"| {c['commander']} | {c['games']} | {c['wins']} | {c['winrate_pct']}% | "
+            f"| {t(c['commander'])} | {c['games']} | {c['wins']} | {c['winrate_pct']}% | "
             f"{c['avg_kill_share_pct']}% | {c['avg_apm']} |"
         )
-    lines.extend(
-        [
-            "",
-            "### Maps",
-            "| Map | Games | Wins | Winrate | Avg Duration |",
-            "| :--- | :---: | :---: | :---: | :---: |",
-        ]
-    )
+    if is_zh:
+        lines.extend(
+            [
+                "",
+                "### 地图统计",
+                "| 地图 | 场次 | 胜场 | 胜率 | 平均时长 |",
+                "| :--- | :---: | :---: | :---: | :---: |",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "",
+                "### Maps",
+                "| Map | Games | Wins | Winrate | Avg Duration |",
+                "| :--- | :---: | :---: | :---: | :---: |",
+            ]
+        )
     for m in st["maps"]:
-        lines.append(f"| {m['map']} | {m['games']} | {m['wins']} | {m['winrate_pct']}% | {m['avg_duration']} |")
+        lines.append(f"| {t(m['map'])} | {m['games']} | {m['wins']} | {m['winrate_pct']}% | {m['avg_duration']} |")
     return "\n".join(lines)
 
 
@@ -335,7 +393,7 @@ def cmd_stats(args: argparse.Namespace) -> int:
         "stats": _build_career_stats(games),
     }
     if args.format == "markdown":
-        print(_render_stats_markdown(payload))
+        print(_render_stats_markdown(payload, lang=args.lang))
     else:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
@@ -390,6 +448,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_recent.add_argument("-n", "--limit", type=int, default=5, help="Number of recent Co-op games to include (default: 5)")
     p_recent.add_argument("--account-dir", type=str, default=None, help="Optional StarCraft II Accounts directory path")
     p_recent.add_argument("--format", choices=["json", "markdown"], default="json", help="Output format (default: json)")
+    p_recent.add_argument("--lang", choices=["auto", "en", "zh_CN"], default="auto", help="Display language for Markdown output (default: auto)")
     p_recent.set_defaults(func=cmd_recent)
 
     # analyze
@@ -399,6 +458,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_analyze.add_argument("--account-dir", type=str, default=None, help="Optional StarCraft II Accounts directory path")
     p_analyze.add_argument("--include-series", action="store_true", help="Include time-series chart arrays and unit breakdowns")
     p_analyze.add_argument("--format", choices=["json", "markdown"], default="json", help="Output format (default: json)")
+    p_analyze.add_argument("--lang", choices=["auto", "en", "zh_CN"], default="auto", help="Display language for Markdown output (default: auto)")
     p_analyze.set_defaults(func=cmd_analyze)
 
     # stats
@@ -407,6 +467,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_stats.add_argument("--all", action="store_true", help="Scan all local Co-op replays instead of limiting to -n")
     p_stats.add_argument("--account-dir", type=str, default=None, help="Optional StarCraft II Accounts directory path")
     p_stats.add_argument("--format", choices=["json", "markdown"], default="json", help="Output format (default: json)")
+    p_stats.add_argument("--lang", choices=["auto", "en", "zh_CN"], default="auto", help="Display language for Markdown output (default: auto)")
     p_stats.set_defaults(func=cmd_stats)
 
     # render
@@ -415,7 +476,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_render.add_argument("--latest", action="store_true", help="Automatically render the latest Co-op replay")
     p_render.add_argument("--account-dir", type=str, default=None, help="Optional StarCraft II Accounts directory path")
     p_render.add_argument("-o", "--output", type=str, default=None, help="Output PNG file path")
-    p_render.add_argument("--lang", choices=["en", "zh_CN"], default="en", help="Overlay render language (default: en)")
+    p_render.add_argument("--lang", choices=["auto", "en", "zh_CN"], default="auto", help="Overlay render language (default: auto)")
     p_render.add_argument("--no-charts", action="store_true", help="Hide Chart.js graphs and render stats panel only")
     p_render.add_argument("--width", type=int, default=1440, help="Viewport width in pixels (default: 1440)")
     p_render.add_argument("--height", type=int, default=1080, help="Viewport height in pixels (default: 1080)")

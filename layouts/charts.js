@@ -110,17 +110,21 @@ function generate_config(replay_data, x_data, type) {
           ticks: {
             color: support_color,
           },
+          border: {
+            color: support_color,
+          },
           grid: {
             color: '#333',
-            borderColor: support_color,
             tickColor: support_color
           }
         },
         y: {
           display: true,
+          border: {
+            color: support_color,
+          },
           grid: {
             color: '#333',
-            borderColor: support_color,
             tickColor: support_color,
           },
           title: {

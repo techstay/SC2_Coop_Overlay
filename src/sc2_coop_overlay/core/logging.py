@@ -1,10 +1,27 @@
-import datetime
+"""Modern logging wrapper powered by `loguru` with backward-compatible `Logger` API."""
+
+from __future__ import annotations
+
 import functools
+import sys
 import threading
 import traceback
 from enum import Enum
 
-lock = threading.Lock()
+from loguru import logger as _loguru_logger
+
+_sink_lock = threading.Lock()
+_file_sink_id: int | None = None
+_active_file_path: str | None = None
+
+# Configure default clean stderr sink once
+_loguru_logger.remove()
+_loguru_logger.add(
+    sys.stderr,
+    level="DEBUG",
+    format="<green>{time:DD/MM HH:mm:ss}</green> - <cyan>{extra[tag]: <4}</cyan> (<level>{level.name}</level>): {message}",
+    colorize=True,
+)
 
 
 class LogLevel(Enum):
@@ -14,59 +31,73 @@ class LogLevel(Enum):
     ERROR = 4
 
 
+def _sync_file_sink(enabled: bool, file_path: str) -> None:
+    """Attach or detach the rotating loguru file sink based on Logger.LOGGING."""
+    global _file_sink_id, _active_file_path
+    with _sink_lock:
+        if enabled:
+            if _file_sink_id is not None and _active_file_path == file_path:
+                return
+            if _file_sink_id is not None:
+                _loguru_logger.remove(_file_sink_id)
+            _file_sink_id = _loguru_logger.add(
+                file_path,
+                level="DEBUG",
+                rotation="5 MB",
+                retention=5,
+                encoding="utf-8",
+                format="{time:DD/MM HH:mm:ss} - {extra[tag]: <4} ({level.name}): {message}",
+                enqueue=True,
+            )
+            _active_file_path = file_path
+        elif _file_sink_id is not None:
+            _loguru_logger.remove(_file_sink_id)
+            _file_sink_id = None
+            _active_file_path = None
+
+
 class Logger:
-    """ Custom class for logging purposes """
+    """Component-tagged logger backed by `loguru`."""
+
     LOGGING: bool = False
     file_path: str = "Logs.txt"
     levels = LogLevel
 
     def __init__(self, name: str, level: LogLevel):
+        if not isinstance(level, LogLevel):
+            raise TypeError(f"Logging level must be LogLevel, got {type(level)}")
         self.name: str = name
         self.level: LogLevel = level
+        self._bound = _loguru_logger.bind(tag=name)
 
-        if not isinstance(level, LogLevel):
-            raise Exception(f'Logging level has to be of type {type(LogLevel)}')
+    def _emit(self, level_name: str, message: object) -> None:
+        _sync_file_sink(Logger.LOGGING, Logger.file_path)
+        self._bound.log(level_name, str(message))
 
-    def printsave(self, mtype: str, message: str) -> None:
-        time = datetime.datetime.now().strftime("%d/%m %H:%M:%S")
-        msg = f'{time} - {self.name:4} ({mtype}): {message}'
-        try:
-            print(msg)
-        except Exception:
-            try:
-                print(msg.encode("utf-8"))
-            except Exception:
-                print(traceback.format_exc())
-
-        if self.LOGGING:
-            with lock, open(self.file_path, 'ab') as f:
-                f.write(f'{msg}\n'.encode())
-
-    def debug(self, message: str) -> None:
+    def debug(self, message: object) -> None:
         if self.level.value > LogLevel.DEBUG.value:
             return
-        self.printsave('debug', message)
+        self._emit("DEBUG", message)
 
-    def info(self, message: str) -> None:
+    def info(self, message: object) -> None:
         if self.level.value > LogLevel.INFO.value:
             return
-        self.printsave('info', message)
+        self._emit("INFO", message)
 
-    def warning(self, message: str) -> None:
+    def warning(self, message: object) -> None:
         if self.level.value > LogLevel.WARNING.value:
             return
-        self.printsave('warning', message)
+        self._emit("WARNING", message)
 
-    def error(self, message: str) -> None:
-        self.printsave('ERROR', message)
+    def error(self, message: object) -> None:
+        self._emit("ERROR", message)
 
 
 def catch_exceptions(logger: Logger):
-    """ Catches exceptions for given function and writes a log"""
+    """Decorator that logs unhandled exceptions using the provided logger."""
 
-    # Outer function is here to provide argument for the decorator
     def inner_function(job_func):
-        @functools.wraps(job_func)  # passes useful info to decorators
+        @functools.wraps(job_func)
         def wrapper(*args, **kwargs):
             try:
                 return job_func(*args, **kwargs)

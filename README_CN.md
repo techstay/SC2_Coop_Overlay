@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-基于 **PyQt6**、**PyQt6-WebEngine**、**httpx**（支持同步与异步）、**websockets**、**s2protocol** 与 **uv** 重构的现代化《星际争霸 II》合作模式赛后统计与悬浮窗分析工具。
+基于 **PyQt6**、**PyQt6-WebEngine**、**httpx**（支持同步与异步）、**websockets**、**pynput**、**pydantic v2**、**loguru**、**Chart.js v4**、**s2protocol** 与 **uv** 重构的现代化《星际争霸 II》合作模式赛后统计与悬浮窗分析工具。
 
 ## 核心功能
 

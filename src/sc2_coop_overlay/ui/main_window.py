@@ -16,7 +16,6 @@ Overall it's messy with a lot of coupling, not enough separation between UI and
 core functinality, and similar issues. It's a great learning experience nevertheless.
 
 """
-import importlib
 import json
 import os
 import platform
@@ -29,7 +28,6 @@ from functools import partial
 from multiprocessing import freeze_support
 from types import TracebackType
 
-import keyboard
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 import sc2_coop_overlay.core.app_info as AF
@@ -40,6 +38,7 @@ import sc2_coop_overlay.services.overlay_server as MF
 import sc2_coop_overlay.ui.tabs as Tabs
 import sc2_coop_overlay.ui.widgets as MUI
 from sc2_coop_overlay import APP_VERSION_INT
+from sc2_coop_overlay.core.hotkeys import hotkey_manager
 from sc2_coop_overlay.core.i18n import apply_language_to_widget, resolve_language
 from sc2_coop_overlay.core.logging import Logger, catch_exceptions
 from sc2_coop_overlay.core.paths import innerPath, truePath
@@ -590,7 +589,7 @@ class UI_TabWidget:
             for key in hotkey_func_dict:
                 if SM.settings[key] not in {None, ''}:
                     try:
-                        self.hotkey_hotkey_dict[key] = keyboard.add_hotkey(SM.settings[key], hotkey_func_dict[key])
+                        self.hotkey_hotkey_dict[key] = hotkey_manager.add_hotkey(SM.settings[key], hotkey_func_dict[key])
                     except Exception:
                         logger.error(traceback.format_exc())
                         self.sendInfoMessage(f'Failed to initialize hotkey ({key.replace("hotkey_","")})! Try a different one.',
@@ -601,9 +600,9 @@ class UI_TabWidget:
                 # Update current value if the hotkey changed
                 if previous_settings[key] != SM.settings[key] and SM.settings[key] not in {None, ''}:
                     if key in self.hotkey_hotkey_dict:
-                        keyboard.remove_hotkey(self.hotkey_hotkey_dict[key])
+                        hotkey_manager.remove_hotkey(self.hotkey_hotkey_dict[key])
                     try:
-                        self.hotkey_hotkey_dict[key] = keyboard.add_hotkey(SM.settings[key], hotkey_func_dict[key])
+                        self.hotkey_hotkey_dict[key] = hotkey_manager.add_hotkey(SM.settings[key], hotkey_func_dict[key])
                         logger.info(f'Changed hotkey of {key} to {SM.settings[key]}')
                     except Exception:
                         logger.error(f'Failed to change hotkey {key}\n{traceback.format_exc()}')
@@ -611,7 +610,7 @@ class UI_TabWidget:
                 # Remove current hotkey no value
                 elif SM.settings[key] in {None, ''} and key in self.hotkey_hotkey_dict:
                     try:
-                        keyboard.remove_hotkey(self.hotkey_hotkey_dict[key])
+                        hotkey_manager.remove_hotkey(self.hotkey_hotkey_dict[key])
                         del self.hotkey_hotkey_dict[key]
                         logger.info(f'Removing hotkey of {key}')
                     except Exception:
@@ -897,15 +896,13 @@ class UI_TabWidget:
         self.reset_keyboard_thread()
 
     def reset_keyboard_thread(self):
-        """ Resets keyboard thread"""
-        global keyboard
+        """Resets global hotkey listener cleanly via pynput HotkeyManager."""
         try:
-            keyboard.unhook_all()
-            keyboard = importlib.reload(keyboard)
+            hotkey_manager.unhook_all()
             self.manage_keyboard_threads()
-            logger.info('Resetting keyboard thread')
+            logger.info('Resetting global hotkey listener')
         except Exception:
-            logger.error(f"Failed to reset keyboard\n{traceback.format_exc}")
+            logger.error(f"Failed to reset keyboard\n{traceback.format_exc()}")
 
     def check_replays_finished(self, replay_dict):
         """ Launches function again. Adds game to game tab. Updates player winrate data. """

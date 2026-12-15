@@ -1,10 +1,10 @@
 import traceback
 
-import keyboard
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from sc2_coop_overlay.core import helpers as HF
 from sc2_coop_overlay.core import http as HTTP
+from sc2_coop_overlay.core.hotkeys import hotkey_manager
 from sc2_coop_overlay.core.logging import Logger, catch_exceptions
 from sc2_coop_overlay.core.paths import innerPath
 from sc2_coop_overlay.core.settings import Setting_manager as SM
@@ -27,7 +27,7 @@ class FastExpandSelector(QtWidgets.QWidget):
         self.playerPosition = 1
         self.hotkeys = []
         self.initUI()
-        keyboard.add_hotkey("NUM 0", self.selectionMade, args=["cancel", 0])
+        hotkey_manager.add_hotkey("NUM 0", self.selectionMade, args=["cancel", 0])
 
     def initUI(self):
         layout = QtWidgets.QVBoxLayout()
@@ -82,7 +82,7 @@ class FastExpandSelector(QtWidgets.QWidget):
         for idx, commander in enumerate(commanderList):
             hotkey = f"NUM {9-idx}"
             labelString += f"{hotkey} - {commander}\r\n"
-            callback = keyboard.add_hotkey(hotkey, self.selectionMade, args=["commander", commander.lower()])
+            callback = hotkey_manager.add_hotkey(hotkey, self.selectionMade, args=["commander", commander.lower()])
             self.hotkeys.append(callback)
 
         # Add the Cancel option at the bottom
@@ -110,7 +110,7 @@ class FastExpandSelector(QtWidgets.QWidget):
         for idx, race in enumerate(raceList):
             hotkey = f"NUM {9-idx}"
             labelString += f"{hotkey} - {race}\r\n"
-            callback = keyboard.add_hotkey(hotkey, self.selectionMade, args=["race", race.lower()])
+            callback = hotkey_manager.add_hotkey(hotkey, self.selectionMade, args=["race", race.lower()])
             self.hotkeys.append(callback)
 
         # Add the Cancel option at the bottom
@@ -184,7 +184,7 @@ class FastExpandSelector(QtWidgets.QWidget):
     def clearHotkeys(self):
         for hotkey in self.hotkeys:
             try:
-                keyboard.remove_hotkey(hotkey)
+                hotkey_manager.remove_hotkey(hotkey)
             except Exception:
                 logger.error(traceback.format_exc())
         self.hotkeys = []

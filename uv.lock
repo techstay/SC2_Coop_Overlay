@@ -572,7 +572,7 @@ sdist = { url = "https://files.pythonhosted.org/packages/0d/73/eec165156d34e640c
 
 [[package]]
 name = "sc2-coop-overlay"
-version = "2.48.0"
+version = "2.48.1"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },

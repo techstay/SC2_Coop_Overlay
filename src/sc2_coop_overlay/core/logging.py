@@ -14,14 +14,15 @@ _sink_lock = threading.Lock()
 _file_sink_id: int | None = None
 _active_file_path: str | None = None
 
-# Configure default clean stderr sink once
+# Configure default clean stderr sink once (skip under --noconsole GUI builds where sys.stderr is None)
 _loguru_logger.remove()
-_loguru_logger.add(
-    sys.stderr,
-    level="DEBUG",
-    format="<green>{time:DD/MM HH:mm:ss}</green> - <cyan>{extra[tag]: <4}</cyan> (<level>{level.name}</level>): {message}",
-    colorize=True,
-)
+if sys.stderr is not None:
+    _loguru_logger.add(
+        sys.stderr,
+        level="DEBUG",
+        format="<green>{time:DD/MM HH:mm:ss}</green> - <cyan>{extra[tag]: <4}</cyan> (<level>{level.name}</level>): {message}",
+        colorize=True,
+    )
 
 
 class LogLevel(Enum):

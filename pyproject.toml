@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sc2-coop-overlay"
-version = "2.48.0"
+version = "2.48.1"
 description = "Modernized PyQt6 overlay and post-game replay analyzer for StarCraft II Co-op"
 readme = "README.md"
 license = { file = "LICENSE" }

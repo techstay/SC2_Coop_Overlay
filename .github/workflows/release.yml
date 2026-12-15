@@ -121,5 +121,9 @@ jobs:
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "📦 chore(scoop): update manifest to ${{ steps.build.outputs.scoop_version }} [skip ci]"
-            git push origin "HEAD:$targetBranch"
+            for ($attempt = 1; $attempt -le 3; $attempt++) {
+              git push origin "HEAD:$targetBranch"
+              if ($LASTEXITCODE -eq 0) { break }
+              git pull --rebase -X ours origin $targetBranch
+            }
           }

@@ -1,0 +1,53 @@
+"""Smoke tests verifying PyQt6 widgets and main window initialize without errors."""
+
+from __future__ import annotations
+
+import os
+
+import pytest
+from PyQt6 import QtWidgets
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    app = QtWidgets.QApplication.instance()
+    if app is None:
+        app = QtWidgets.QApplication([])
+    return app
+
+
+def test_main_window_setup_ui(qapp):
+    from sc2_coop_overlay.core.theming import set_dark_theme
+    from sc2_coop_overlay.ui import main_window, widgets
+
+    tab_widget = widgets.CustomQTabWidget()
+    ui = main_window.UI_TabWidget()
+    ui.setupUI(tab_widget)
+    set_dark_theme(ui, qapp, tab_widget, main_window.APPVERSION)
+
+    assert tab_widget.count() >= 6
+    assert tab_widget.dark_mode_active is True
+    assert ui.TAB_Main is not None
+    assert ui.TAB_Stats is not None
+    tab_widget.tray_icon.hide()
+    tab_widget.close()
+
+
+def test_auxiliary_widgets_initialize(qapp):
+    from sc2_coop_overlay.ui.debug_window import DebugWindow
+    from sc2_coop_overlay.ui.fast_expand import FastExpandSelector
+    from sc2_coop_overlay.ui.system_info import SystemInfo
+
+    fe = FastExpandSelector()
+    sys_info = SystemInfo()
+    dbg = DebugWindow()
+
+    assert fe.width() > 0
+    assert sys_info.width() > 0
+    assert dbg.width() > 0
+
+    fe.close()
+    sys_info.close()
+    dbg.close()

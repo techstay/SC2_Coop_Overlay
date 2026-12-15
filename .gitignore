@@ -1,31 +1,28 @@
-SCO.spec
-SCO.exe
-venv/*
-*__pycache__*
-build
-dist
-_testing.py
-_testing.ipynb
-cache_replay_analysis.txt
-cache_overall_stats
-cache_player_winrates.json
-*.ui
-*.qrc
-.vscode
-Settings.json
+# Python & tooling
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+*.dist/
+*.build/
+*.onefile-build/
+
+# Runtime generated files
 Logs.txt
+Settings.json
 ChatLog.txt
-Updates/*
-Test/*
-install.bat
+cache_overall_stats
+Updates/
+layouts/custom.css
+layouts/custom.js
+
+# OS & editors
 .DS_Store
-SC2CoopOverlay (x.x).zip
-src/bot
-*custom.js
-*custom.css
-replay_data_dump.json
-_vsc.bat
-debug.py
-SCO/*
-SCO.build/*
-SCO.dist/*
+Thumbs.db
+.vscode/
+.idea/

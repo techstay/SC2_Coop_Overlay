@@ -116,6 +116,10 @@ def render_replay_to_png(
         replay_json = json.dumps(replay_dict)
         js = (
             "do_not_use_websocket = true;"
+            "for (const id of ['stats', 'charts', 'bgdiv', 'killbar1', 'killbar2']) {"
+            "  const el = document.getElementById(id);"
+            "  if (el) el.style.transition = 'none';"
+            "}"
             f"initColorsDuration({init_json});"
             f"postGameStats({replay_json}, true);"
             "showstats();"

@@ -78,6 +78,7 @@ body {
 
 #name1, #CMname1 {
     font-size: 2.5vh;
+    line-height: 2.8vh;
     text-shadow: 0.1vh 0.1vh 0.1vh black;
     font-weight: bold;
     position: relative;
@@ -86,6 +87,7 @@ body {
 
 #name2, #CMname2 {
     font-size: 2.5vh;
+    line-height: 2.8vh;
     text-shadow: 0.1vh 0.1vh 0.1vh black;
     font-weight: bold;
 }
@@ -155,15 +157,18 @@ body {
 }
 
 #morestats {
-    opacity: 0.7;
+    position: relative;
+    height: 4.6vh;
+    opacity: 0.82;
     font-size: 1.7vh;
-    padding-top: 0.42px;
+    line-height: 2.1vh;
+    padding-top: 0.2vh;
     text-shadow: 0.1vh 0.1vh 0.1vh #060606;
 }
 
 #map {
     position: absolute;
-    top: 7.80vh;
+    top: 0.2vh;
     width: 100%;
     text-align: center;
     font-size: 1.7vh;
@@ -171,7 +176,7 @@ body {
 
 #record {
     position: absolute;
-    top: 9.5vh;
+    top: 2.3vh;
     left: 63%;
     width: 37%;
     text-align: left;
@@ -182,31 +187,38 @@ body {
 
 #brutal {
     position: absolute;
-    top: 9.8vh;
+    top: 2.4vh;
     width: 100%;
     font-size: 1.7vh;
     text-align: center;
 }
 
+#com1 {
+    position: absolute;
+    top: 0.2vh;
+    left: 0px;
+}
+
 #com2 {
     position: absolute;
+    top: 0.2vh;
     right: 0px;
 }
 
 #apm1 {
     position: absolute;
-    top: 9.8vh;
+    top: 2.4vh;
     left: 0px;
 }
 
 #apm2 {
     position: absolute;
-    top: 9.8vh;
+    top: 2.4vh;
     right: 0px;
 }
 
 .commstats {
-    margin-top: 4vh;
+    margin-top: 1.4vh;
     color: white;
     right: 0px;
 }

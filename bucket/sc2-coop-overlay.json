@@ -1,35 +1,35 @@
 {
-    "version": "2.48.0",
-    "description": "Modernized PyQt6 + Windows WebView2 overlay and post-game replay analyzer for StarCraft II Co-op",
-    "homepage": "https://github.com/techstay/SC2_Coop_Overlay",
-    "license": "MIT",
-    "architecture": {
-        "64bit": {
-            "url": "https://github.com/techstay/SC2_Coop_Overlay/releases/download/v2.48.0/SC2_Coop_Overlay-2.48.0-win64-portable.zip",
-            "hash": "4bd5576fca34ed0b5cd6f167bb61cbe12dec3e995dba4e838f98af0676875516"
-        }
-    },
-    "extract_dir": "SC2_Coop_Overlay",
-    "bin": [
-        [
-            "SC2_Coop_Overlay.exe",
-            "sc2-coop-overlay"
-        ]
-    ],
-    "shortcuts": [
-        [
-            "SC2_Coop_Overlay.exe",
-            "SC2 Co-op Overlay"
-        ]
-    ],
-    "checkver": {
-        "github": "https://github.com/techstay/SC2_Coop_Overlay"
-    },
-    "autoupdate": {
-        "architecture": {
-            "64bit": {
-                "url": "https://github.com/techstay/SC2_Coop_Overlay/releases/download/v$version/SC2_Coop_Overlay-$version-win64-portable.zip"
-            }
-        }
+  "version": "nightly-c452e80",
+  "description": "Modernized PyQt6 + Windows WebView2 overlay and post-game replay analyzer for StarCraft II Co-op",
+  "homepage": "https://github.com/techstay/SC2_Coop_Overlay",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/techstay/SC2_Coop_Overlay/releases/download/nightly/SC2_Coop_Overlay-nightly-win64-portable.zip",
+      "hash": "c49efe426dcff46cb9c1a4cee1cce3f098c31beaad33445f89e2ea98d67ebc94"
     }
+  },
+  "extract_dir": "SC2_Coop_Overlay",
+  "bin": [
+    [
+      "SC2_Coop_Overlay.exe",
+      "sc2-coop-overlay"
+    ]
+  ],
+  "shortcuts": [
+    [
+      "SC2_Coop_Overlay.exe",
+      "SC2 Co-op Overlay"
+    ]
+  ],
+  "checkver": {
+    "github": "https://github.com/techstay/SC2_Coop_Overlay"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/techstay/SC2_Coop_Overlay/releases/download/v$version/SC2_Coop_Overlay-$version-win64-portable.zip"
+      }
+    }
+  }
 }

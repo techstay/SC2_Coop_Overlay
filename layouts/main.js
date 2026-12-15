@@ -584,7 +584,7 @@ function fillicons(el, data) {
 
 function fillunits(el, dat, commander, color, total_kills = null) {
     const _t = (typeof tOverlay === 'function') ? tOverlay : (s => s);
-    let text = '<div style="height: 2.2vh; position: relative;"><span class="unitkills">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + _t('kills') + '</span><span class="unitcreated header">' + _t('created') + '</span><span class="unitdied header">' + _t('lost') + '</span></div>';
+    let text = '<span class="unitkills" style="white-space:nowrap;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + _t('kills') + '</span><span class="unitcreated header" style="white-space:nowrap;">' + _t('created') + '</span><span class="unitdied header" style="white-space:nowrap;">' + _t('lost') + '</span><span style="display:inline-block;height:2.3vh;">&nbsp;</span><br>';
     let percent = 0;
     let spacer = '';
     let idx = 0;

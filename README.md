@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README_CN.md)
 
-Modernized desktop overlay and post-game replay analyzer for **StarCraft II Co-op**, built with **PyQt6**, **PyQt6-WebEngine**, **httpx** (sync & async), **websockets**, **pynput**, **pydantic v2**, **loguru**, **Chart.js v4**, **s2protocol**, and **uv**.
+Modernized desktop overlay and post-game replay analyzer for **StarCraft II Co-op**, built with **PyQt6**, native **Windows WebView2**, **httpx** (sync & async), **websockets**, **pynput**, **pydantic v2**, **loguru**, **Chart.js v4**, **s2protocol**, and **uv**.
 
 ## Features
 
@@ -20,6 +20,14 @@ Modernized desktop overlay and post-game replay analyzer for **StarCraft II Co-o
 - Python **3.11 – 3.14** (managed automatically via [uv](https://docs.astral.sh/uv/))
 
 ## Quick Start
+
+### Install via Scoop (Windows)
+
+```powershell
+scoop bucket add sc2-coop-overlay https://github.com/techstay/SC2_Coop_Overlay; scoop install sc2-coop-overlay/sc2-coop-overlay
+```
+
+### Run from Source
 
 ```bash
 # Install dependencies and create the virtual environment

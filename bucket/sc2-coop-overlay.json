@@ -1,0 +1,35 @@
+{
+  "version": "nightly-b8650ae",
+  "description": "Modernized PyQt6 + Windows WebView2 overlay and post-game replay analyzer for StarCraft II Co-op",
+  "homepage": "https://github.com/techstay/SC2_Coop_Overlay",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/techstay/SC2_Coop_Overlay/releases/download/nightly/SC2_Coop_Overlay-nightly-win64-portable.zip",
+      "hash": "7e2687c9b87b1d1f3eb61adb58fd6f8accfa02d842ac0a2a8cdd8a01b77947b0"
+    }
+  },
+  "extract_dir": "SC2_Coop_Overlay",
+  "bin": [
+    [
+      "SC2_Coop_Overlay.exe",
+      "sc2-coop-overlay"
+    ]
+  ],
+  "shortcuts": [
+    [
+      "SC2_Coop_Overlay.exe",
+      "SC2 Co-op Overlay"
+    ]
+  ],
+  "checkver": {
+    "github": "https://github.com/techstay/SC2_Coop_Overlay"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/techstay/SC2_Coop_Overlay/releases/download/v$version/SC2_Coop_Overlay-$version-win64-portable.zip"
+      }
+    }
+  }
+}

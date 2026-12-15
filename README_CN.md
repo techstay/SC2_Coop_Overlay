@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-基于 **PyQt6**、**PyQt6-WebEngine**、**httpx**（支持同步与异步）、**websockets**、**pynput**、**pydantic v2**、**loguru**、**Chart.js v4**、**s2protocol** 与 **uv** 重构的现代化《星际争霸 II》合作模式赛后统计与悬浮窗分析工具。
+基于 **PyQt6**、原生 **Windows WebView2**、**httpx**（支持同步与异步）、**websockets**、**pynput**、**pydantic v2**、**loguru**、**Chart.js v4**、**s2protocol** 与 **uv** 重构的现代化《星际争霸 II》合作模式赛后统计与悬浮窗分析工具。
 
 ## 核心功能
 
@@ -20,6 +20,14 @@
 - Python **3.11 – 3.14**（通过 [uv](https://docs.astral.sh/uv/) 自动管理）
 
 ## 快速开始
+
+### 通过 Scoop 一键安装（Windows）
+
+```powershell
+scoop bucket add sc2-coop-overlay https://github.com/techstay/SC2_Coop_Overlay; scoop install sc2-coop-overlay/sc2-coop-overlay
+```
+
+### 从源码运行
 
 ```bash
 # 安装依赖并创建虚拟环境

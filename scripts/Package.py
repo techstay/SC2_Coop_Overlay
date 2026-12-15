@@ -1,62 +1,110 @@
-"""
-This script makes packaging with Pyinstaller easier
-Run the pyinstaller, cleans up, zips files.
+"""Modernized PyInstaller packaging script for SC2 Co-op Overlay (PyQt6 + WebView2).
 
+Builds a standalone portable Windows directory via PyInstaller and archives it
+into ``dist/SC2_Coop_Overlay-<version>-win64-portable.zip``.
 """
 
-import json
+from __future__ import annotations
+
+import argparse
 import os
 import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from useful_functions import get_hash, get_version, clear_pycache
+ROOT = Path(__file__).resolve().parents[1]
 
-app_version = get_version()
-clear_pycache()
 
-# Run pyinstaller
-os.system('cmd /c "pyinstaller.exe'
-          ' --noconsole'
-          ' -i=src/OverlayIcon.ico'
-          ' --add-data venv\Lib\site-packages\s2protocol;s2protocol'
-          ' --add-data src;src'
-          ' --add-data SCOFunctions\SC2Dictionaries\*.csv;SCOFunctions\SC2Dictionaries'
-          ' --add-data SCOFunctions\SC2Dictionaries\*.txt;SCOFunctions\SC2Dictionaries'
-          ' SCO.py"')
+def _read_version() -> str:
+    pyproject = ROOT / "pyproject.toml"
+    data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    return str(data["project"]["version"])
 
-# Zip
-file_name = f"SC2CoopOverlay ({app_version // 100}.{app_version % 100}).zip"
-shutil.copytree('Layouts', 'dist/SCO/Layouts')
-shutil.copy('Read me (Github).url', 'dist/SCO/Read me (Github).url')
-shutil.move('dist/SCO', 'SCO')
 
-# Delete custom
-for f in ("custom.css", "custom.js"):
-    f = os.path.join('dist/SCO/Layouts', f)
-    if os.path.isfile(f):
-        os.remove(f)
+def build(version_label: str | None = None) -> Path:
+    version = version_label or _read_version()
+    dist_root = ROOT / "dist"
+    build_root = ROOT / "build"
+    app_dir = dist_root / "SC2_Coop_Overlay"
 
-to_zip = []
-for root, directories, files in os.walk('SCO'):
-    for file in files:
-        to_zip.append(os.path.join(root, file))
+    if app_dir.exists():
+        shutil.rmtree(app_dir)
 
-print('Compressing files...')
-with ZipFile(file_name, 'w', compression=ZIP_DEFLATED) as zip:
-    for file in to_zip:
-        zip.write(file, file[4:])  # The second argument makes it not appear in SCO/ directory in the zip file
+    cmd = [
+        sys.executable,
+        "-m",
+        "PyInstaller",
+        "--noconfirm",
+        "--clean",
+        "--onedir",
+        "--noconsole",
+        "--name",
+        "SC2_Coop_Overlay",
+        "--icon",
+        str(ROOT / "assets" / "OverlayIcon.ico"),
+        "--paths",
+        str(ROOT / "src"),
+        "--add-data",
+        f"{ROOT / 'src' / 'sc2_coop_overlay' / 'replay' / 'dictionaries'};sc2_coop_overlay/replay/dictionaries",
+        "--collect-submodules",
+        "s2protocol",
+        "--collect-data",
+        "s2protocol",
+        "--exclude-module",
+        "PyQt6.QtWebEngineCore",
+        "--exclude-module",
+        "PyQt6.QtWebEngineWidgets",
+        "--exclude-module",
+        "tkinter",
+        "--exclude-module",
+        "pytest",
+        str(ROOT / "src" / "sc2_coop_overlay" / "__main__.py"),
+    ]
+    print("Running:", " ".join(cmd))
+    res = subprocess.run(cmd, cwd=ROOT)
+    if res.returncode != 0:
+        raise SystemExit(res.returncode)
 
-# Cleanup
-os.remove('SCO.spec')
-for item in ('build', 'dist', '__pycache__', 'SCO'):
-    shutil.rmtree(item)
+    # Place runtime assets (including WebView2Loader.dll) and layouts alongside the exe
+    shutil.copytree(ROOT / "assets", app_dir / "assets", dirs_exist_ok=True)
+    shutil.copytree(ROOT / "layouts", app_dir / "layouts", dirs_exist_ok=True)
+    for personal_file in ("custom.css", "custom.js"):
+        p = app_dir / "layouts" / personal_file
+        if p.is_file():
+            os.remove(p)
 
-# Hash
-with open('version.txt', 'r') as f:
-    version_data = json.load(f)
+    zip_path = dist_root / f"SC2_Coop_Overlay-{version}-win64-portable.zip"
+    if zip_path.exists():
+        zip_path.unlink()
 
-version_data['hash'] = get_hash(file_name, sha=True)
-version_data['version'] = app_version
+    print(f"Archiving portable bundle -> {zip_path}")
+    with ZipFile(zip_path, "w", compression=ZIP_DEFLATED, compresslevel=6) as zf:
+        for file_path in sorted(app_dir.rglob("*")):
+            if file_path.is_file():
+                arcname = Path("SC2_Coop_Overlay") / file_path.relative_to(app_dir)
+                zf.write(file_path, arcname.as_posix())
 
-with open('version.txt', 'w') as f:
-    json.dump(version_data, f, indent=2)
+    # Clean temporary spec/build artifacts
+    spec_file = ROOT / "SC2_Coop_Overlay.spec"
+    if spec_file.is_file():
+        spec_file.unlink()
+    if build_root.is_dir():
+        shutil.rmtree(build_root)
+
+    size_mb = zip_path.stat().st_size / (1024 * 1024)
+    print(f"Portable archive ready: {zip_path} ({size_mb:.1f} MB)")
+    return zip_path
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build portable Windows archive for SC2 Co-op Overlay.")
+    parser.add_argument("--version", default=None, help="Override version label in the zip filename.")
+    args = parser.parse_args()
+    build(version_label=args.version)
+
+
+if __name__ == "__main__":
+    main()

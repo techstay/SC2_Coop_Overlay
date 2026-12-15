@@ -1,0 +1,125 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [master, main]
+    tags: ["v*"]
+    paths-ignore:
+      - "bucket/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync dependencies (Python 3.12 for stable packaging)
+        run: uv sync --python 3.12 --frozen
+
+      - name: Run lint & unit tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          uv run --python 3.12 ruff check src tests
+          uv run --python 3.12 pytest -v
+
+      - name: Build portable Windows zip with PyInstaller
+        id: build
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $ver = $env:GITHUB_REF_NAME.TrimStart("v")
+            $scoopVer = $ver
+            $releaseTag = $env:GITHUB_REF_NAME
+          } else {
+            $ver = "nightly"
+            $shortSha = $env:GITHUB_SHA.Substring(0, 7)
+            $scoopVer = "nightly-$shortSha"
+            $releaseTag = "nightly"
+          }
+          uv run --python 3.12 --with pyinstaller python scripts/Package.py --version $ver
+          $zip = Get-ChildItem -Path "dist" -Filter "SC2_Coop_Overlay-*.zip" | Select-Object -First 1
+          if ($null -eq $zip) {
+            throw "Expected portable zip artifact not found in dist/"
+          }
+          $sha256 = (Get-FileHash -Path $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "zip_path=$($zip.FullName)" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "zip_name=$($zip.Name)" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "version=$ver" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "scoop_version=$scoopVer" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "release_tag=$releaseTag" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "sha256=$sha256" -Encoding utf8
+
+      - name: Upload portable zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SC2_Coop_Overlay-win64-portable
+          path: ${{ steps.build.outputs.zip_path }}
+
+      - name: Publish formal GitHub Release (on v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: ${{ steps.build.outputs.zip_path }}
+
+      - name: Update rolling pre-release (on master/main push)
+        if: github.ref_type == 'branch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nightly
+          name: SC2 Co-op Overlay (Latest Build)
+          body: |
+            Rolling portable Windows build from `${{ github.ref_name }}` (`${{ github.sha }}`).
+
+            - Extract the zip and run `SC2_Coop_Overlay.exe` directly (uses native Windows WebView2, no Chromium bundle required).
+            - Requires Windows 10/11 with Microsoft Edge WebView2 Runtime (pre-installed on Windows 11).
+            - Install or update via Scoop: `scoop bucket add sc2-coop-overlay https://github.com/techstay/SC2_Coop_Overlay; scoop install sc2-coop-overlay/sc2-coop-overlay`
+          prerelease: true
+          make_latest: false
+          files: ${{ steps.build.outputs.zip_path }}
+
+      - name: Sync Scoop bucket manifest hash
+        if: github.ref_type == 'branch' || startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $manifestPath = "bucket/sc2-coop-overlay.json"
+          $targetBranch = if ($env:GITHUB_REF_TYPE -eq "branch") { $env:GITHUB_REF_NAME } else { "master" }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin $targetBranch
+          git checkout -B $targetBranch "origin/$targetBranch"
+
+          if (-not (Test-Path $manifestPath)) {
+            Write-Output "No Scoop manifest found, skipping sync."
+            exit 0
+          }
+          $manifest = Get-Content -Path $manifestPath -Raw -Encoding utf8 | ConvertFrom-Json
+          $manifest.version = "${{ steps.build.outputs.scoop_version }}"
+          $manifest.architecture.'64bit'.url = "https://github.com/${{ github.repository }}/releases/download/${{ steps.build.outputs.release_tag }}/${{ steps.build.outputs.zip_name }}"
+          $manifest.architecture.'64bit'.hash = "${{ steps.build.outputs.sha256 }}"
+          $json = $manifest | ConvertTo-Json -Depth 10
+          Set-Content -Path $manifestPath -Value ($json + "`n") -Encoding utf8 -NoNewline
+
+          git add $manifestPath
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "📦 chore(scoop): update manifest to ${{ steps.build.outputs.scoop_version }} [skip ci]"
+            git push origin "HEAD:$targetBranch"
+          }

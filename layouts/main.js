@@ -324,9 +324,12 @@ function postGameStats(data, showing = false) {
     document.getElementById('killbar').style.display = 'block';
     document.getElementById('nodata').style.display = 'none';
     //fill
-    fill('CMtalent1', data['mainPrestige'])
-    fill('CMtalent2', data['allyPrestige'])
-    fill('comp', data['comp']);
+    const _t = (typeof tOverlay === 'function') ? tOverlay : (s => s);
+    fill('CMtalent1', _t(data['mainPrestige']));
+    fill('CMtalent2', _t(data['allyPrestige']));
+    fill('comp', _t(data['comp']));
+    const amonEl = document.getElementById('CMname3');
+    if (amonEl) amonEl.textContent = _t('Amon');
 
     // update charts
     if (data['player_stats'] != null) plot_charts(data['player_stats']);
@@ -390,13 +393,21 @@ function postGameStats(data, showing = false) {
     }
 
     if (data['Victory'] != null) {
-        fill('session', 'Session: ' + data['Victory'] + ' wins/' + (data['Victory'] + data['Defeat']) + ' games');
+        if (typeof gLanguage !== 'undefined' && gLanguage === 'zh_CN') {
+            fill('session', '本次会话：' + data['Victory'] + ' 胜 / ' + (data['Victory'] + data['Defeat']) + ' 场');
+        } else {
+            fill('session', 'Session: ' + data['Victory'] + ' wins/' + (data['Victory'] + data['Defeat']) + ' games');
+        }
     } else {
         fill('session', '');
     };
 
     if (data['Commander'] != null) {
-        fill('rng', 'Randomized commander: ' + data['Commander'] + ' (' + data['Prestige'] + ')');
+        if (typeof gLanguage !== 'undefined' && gLanguage === 'zh_CN') {
+            fill('rng', '随机指挥官：' + _t(data['Commander']) + '（' + _t(data['Prestige']) + '）');
+        } else {
+            fill('rng', 'Randomized commander: ' + data['Commander'] + ' (' + data['Prestige'] + ')');
+        }
     } else {
         fill('rng', '');
     };
@@ -539,7 +550,8 @@ function fillmasteries(el, dat, commander) {
         if (dat[i] < 10) spacer = '<span class="singlemastery">';
         if (dat[i] == 0) spacer = '<span class="nomastery">';
         else any_mastery = true;
-        text += spacer + dat[i] + ' ' + masteryNames[commander][i] + '<br></span>';
+        const mName = (typeof tOverlay === 'function') ? tOverlay(masteryNames[commander][i]) : masteryNames[commander][i];
+        text += spacer + dat[i] + ' ' + mName + '<br></span>';
     }
     if (any_mastery) document.getElementById(el).style.display = 'block';
     else document.getElementById(el).style.display = 'none';
@@ -571,7 +583,8 @@ function fillicons(el, data) {
 
 
 function fillunits(el, dat, commander, color, total_kills = null) {
-    let text = '<span class="unitkills">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;kills</span><span class="unitcreated header">created</span><span class="unitdied header">lost</span><br>';
+    const _t = (typeof tOverlay === 'function') ? tOverlay : (s => s);
+    let text = '<span class="unitkills">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + _t('kills') + '</span><span class="unitcreated header">' + _t('created') + '</span><span class="unitdied header">' + _t('lost') + '</span><br>';
     let percent = 0;
     let spacer = '';
     let idx = 0;
@@ -594,7 +607,7 @@ function fillunits(el, dat, commander, color, total_kills = null) {
             if (total_kills != null && total_kills > 0) bg_width = 50 * value[2] / total_kills;
             else bg_width = 35 * percent / 100;
 
-            text += '<div class="unitkillbg" style="width: ' + bg_width + 'vh; background-color: ' + color + '"></div><div class="unitline">' + key + ' <span class="unitkills ' + spacer + '">' + percent + '% | ' + value[2] + '</span>  <span class="unitcreated">' + value[0] + '</span>  <span class="unitdied">' + value[1] + '</span><div>'
+            text += '<div class="unitkillbg" style="width: ' + bg_width + 'vh; background-color: ' + color + '"></div><div class="unitline">' + _t(key) + ' <span class="unitkills ' + spacer + '">' + percent + '% | ' + value[2] + '</span>  <span class="unitcreated">' + value[0] + '</span>  <span class="unitdied">' + value[1] + '</span><div>'
         };
     }
 

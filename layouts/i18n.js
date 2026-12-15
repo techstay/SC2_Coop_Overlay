@@ -513,7 +513,7 @@ function setOverlayLanguage(lang) {
 
 function tOverlay(text) {
   if (gLanguage !== 'zh_CN' || text == null) return text;
-  const key = String(text);
+  const key = String(text).trim();
   if (key in OVERLAY_ZH_CN) return OVERLAY_ZH_CN[key];
   if (key.startsWith('Brutal+')) return key.replace('Brutal+', '残酷+');
   if (key.endsWith("'s Top Bar")) {

@@ -29,8 +29,8 @@ def render_replay_to_png(
     chart_flags: dict[str, bool] | None = None,
     colors: list[str] | None = None,
     language: str = "en",
-    width: int = 1440,
-    height: int = 1080,
+    width: int = 1480,
+    height: int = 1160,
     wait_ms: int = 900,
 ) -> Path:
     """Render a parsed replay dictionary with `layouts/Layout.html` into a PNG image.
@@ -90,12 +90,11 @@ def render_replay_to_png(
         try:
             pixmap = view.grab()
             img = pixmap.toImage()
-            crop_h = min(img.height(), int(img.height() * 1080 / 1200))
-            crop_w = int(img.height() * (1260 if show_charts else 740) / 1200)
+            crop_h = img.height()
+            crop_w = int(img.height() * (1240 if show_charts else 700) / 1200)
             crop_w = min(img.width(), max(crop_w, 480))
             crop_x = max(0, img.width() - crop_w)
-            crop_y = min(img.height() - crop_h, int(img.height() * 15 / 1200))
-            cropped = img.copy(crop_x, crop_y, crop_w, crop_h)
+            cropped = img.copy(crop_x, 0, crop_w, crop_h)
             cropped = cropped.convertToFormat(QtGui.QImage.Format.Format_RGB888)
             saved = cropped.save(str(out_path), "PNG")
             result_holder["ok"] = bool(saved)

@@ -470,7 +470,7 @@ function postGameStats(data, showing = false) {
     fillmasteries('CMmastery2', data['allyMasteries'], data['allyCommander']);
     fillunits('CMunits2', data['allyUnits'], data['allyCommander'], gP2Color, totalkills);
 
-    fill('CMname3', 'Amon');
+    fill('CMname3', _t('Amon'));
     fillunits('CMunits3', data['amon_units'], null, 'red', totalkills);
 
     // add a tiny delay before updating. This can smooth out things on some systems.
@@ -584,7 +584,7 @@ function fillicons(el, data) {
 
 function fillunits(el, dat, commander, color, total_kills = null) {
     const _t = (typeof tOverlay === 'function') ? tOverlay : (s => s);
-    let text = '<span class="unitkills">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + _t('kills') + '</span><span class="unitcreated header">' + _t('created') + '</span><span class="unitdied header">' + _t('lost') + '</span><br>';
+    let text = '<div style="margin-bottom: 0.45vh;"><span class="unitkills">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + _t('kills') + '</span><span class="unitcreated header">' + _t('created') + '</span><span class="unitdied header">' + _t('lost') + '</span></div>';
     let percent = 0;
     let spacer = '';
     let idx = 0;
